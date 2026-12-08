@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="id">
 <head>
-<meta charset="utf-8">
  <meta name="google-site-verification" content="OeLvT582ZvMVeHpNN3Tc0dVoPCcKcO6PdhANAKtCklw" />
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https: blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-src https://www.google.com https://maps.google.com; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -7817,7 +7817,7 @@ async function enter(id,idx){
   if(A.on) return;
   const v=viewData(e), live={};
   SWAP.forEach(k=>{ live[k]=DB[k]; }); live.ph=DB.ph; if(v.berita) live.berita=DB.berita;
-  A.live=live; A.entry=e; A.id=e.id; A.nama=e.nama;
+  window.IMM_ARSIP=()=>A.on; A.live=live; A.entry=e; A.id=e.id; A.nama=e.nama;
   PH_SEED=true;
   try{
     ['users','sesi','tugas','proker','kegiatan','kolab','pengajuan','panitia','riwayat','jabReq','pindah','editReq','pengumuman','galeri','phRoom','forum','fTopik','fBalas','kas','nilaiCfg','bidangInfo'].forEach(k=>{ DB[k]=v[k]; });
@@ -9686,7 +9686,10 @@ const block=m=>()=>err(m);
 if(!window.supabase){ FORM.login=FORM.register=FORM.bootReg=block('Layanan akun gagal dimuat. Periksa internet lalu muat ulang.'); return; }
 const sb=window.supabase.createClient(URL_SB,KEY,{auth:{flowType:'pkce',storageKey:'immflow-uji-auth'}});
 const back=location.origin+location.pathname;
-const pesan=e=>{ const m=(e&&e.message)||''; return /Invalid login/i.test(m)?'Email atau kata sandi salah.':/not confirmed/i.test(m)?'Email belum dikonfirmasi. Buka tautan di Gmail.':/rate limit|security purposes/i.test(m)?'Terlalu sering. Coba lagi nanti.':/not authorized/i.test(m)?'Email bawaan Supabase hanya bisa mengirim ke anggota tim proyek.':/Database error/i.test(m)?'Pendaftaran ditolak server. Gunakan alamat Gmail.':'Gagal: '+(m||'periksa koneksi.'); };
+const pesan=e=>{ const m=(e&&e.message)||'', c=(e&&e.code)||'', d=/after (\d+) second/i.exec(m);
+  if(d) return `Permintaan untuk email ini baru saja dikirim. Cek Gmail (termasuk Spam), atau coba lagi ${d[1]} detik.`;
+  if(c==='over_email_send_rate_limit'||/email rate limit/i.test(m)) return 'Kuota pengiriman email server sedang habis (berlaku untuk semua pendaftar). Coba lagi sekitar 1 jam, atau hubungi Sekretaris.';
+  return /Invalid login/i.test(m)?'Email atau kata sandi salah.':/not confirmed/i.test(m)?'Email belum dikonfirmasi. Buka tautan di Gmail.':/rate limit/i.test(m)?'Server membatasi percobaan. Coba lagi beberapa menit.':/not authorized/i.test(m)?'Email bawaan Supabase hanya bisa mengirim ke anggota tim proyek.':/Database error/i.test(m)?'Pendaftaran ditolak server. Gunakan alamat Gmail.':'Gagal: '+(m||'periksa koneksi.'); };
 const toUser=p=>{ const d=p.data||{}; return Object.assign({editBidang:[]},d,{id:p.id,nama:p.nama,email:p.email,role:p.role,status:p.status,bidang:p.bidang||'',kader:p.kader,hash:'',salt:'',kodeVerif:null,jabatan:p.status==='menunggu'?'Calon anggota':ROLES[p.role],periode:DB.periode.nama,joined:Date.parse(p.created_at)||Date.now(),reg:d.reg||{mem:'menunggu',email:'belum'}}); };
 const admin=u=>u&&u.status==='aktif'&&(u.role==='sekum'||u.role==='sekre1');
 async function muat(id){
@@ -9696,11 +9699,89 @@ async function muat(id){
   DB.users=rows.map(toUser);
   const u=DB.users.find(x=>x.id===id);
   if(admin(u)){ const w=await sb.rpc('list_pending'); if(w.error) throw w.error;
-    w.data.forEach(r=>{ const x=DB.users.find(y=>y.id===r.id); if(x) x.reg={mem:r.role_disetujui?'disetujui':'menunggu',email:r.email_terkonfirmasi?'terkonfirmasi':'belum'}; }); }
+    w.data.forEach(r=>{ const x=DB.users.find(y=>y.id===r.id); if(x&&x.reg.mem!=='ditolak'||x&&r.role_disetujui) x.reg={mem:r.role_disetujui?'disetujui':'menunggu',email:r.email_terkonfirmasi?'terkonfirmasi':'belum'}; }); }
+  if(u.status==='aktif'){ await sinkron(); await muatOrg(); await sinkronSesi(); await muatSesi(); await muatJabatan(); const p=await sb.rpc('move_data');
+    if(!p.error&&p.data) DB.pindah=p.data.map(x=>({id:x.id,userId:x.user_id,dari:x.dari,ke:x.ke,alasan:x.alasan,status:x.status,ts:Date.parse(x.ts)})); }
   return u;
 }
+async function muatJabatan(){
+  const r=await sb.rpc('role_data'); if(r.error||!r.data) return;
+  DB.jabReq=r.data.req.map(x=>({id:x.id,userId:x.user_id,dari:x.dari,ke:x.ke,bid:x.bidang,cat:x.catatan,by:x.diajukan_oleh,by2:x.diputus_oleh,ts:Date.parse(x.ts),status:x.status}));
+  DB.riwayat=r.data.hist.map(x=>({id:x.id,userId:x.user_id,tipe:x.tipe,dari:ROLES[x.dari]||x.dari,ke:ROLES[x.ke]||x.ke,by:x.oleh,cat:x.catatan,ts:Date.parse(x.ts),periode:''}));
+}
+async function segarkan(){ if(!ME||ME.status!=='aktif') return; try{ ME=await muat(ME.id); render(); }catch(e){ err(pesan(e)); } }
+let kirimJab=false;
+async function aksiJab(nama,arg,ok){
+  if(kirimJab) return; kirimJab=true;
+  try{ const r=await sb.rpc(nama,arg); if(r.error) return err(r.error.message); await segarkan(); toast(typeof ok==='function'?ok(r.data):ok); }
+  catch(e){ err(pesan(e)); } finally{ kirimJab=false; }
+}
+FORM.jabReq=fd=>aksiJab('role_request',{p_user:fd.get('u'),p_role:fd.get('role'),p_bidang:fd.get('bid')||'',p_note:T(fd.get('cat'))},'Pengajuan dikirim.');
+ACT.jabOk=d=>aksiJab('role_decide',{p_id:d.id,p_ok:d.ok==='1'},h=>'Pengajuan '+h+'.');
+FORM.jabPH=fd=>{ const x=DB.users.find(u=>u.id===fd.get('u')), role=fd.get('role'); if(!x) return;
+  const arg={p_user:x.id,p_role:role,p_replace:!!fd.get('ganti'),p_note:T(fd.get('cat')).slice(0,500)};
+  askConfirm(`Naikkan ${x.nama} menjadi ${ROLES[role]} (Pimpinan Harian)?`,()=>aksiJab('role_set_ph',arg,'Struktur Pimpinan Harian diperbarui.')); };
+addEventListener('hashchange',()=>{ if(/jabatan|pindah|verifikasi|proker|kegiatan|kalender|presensi|rekap|papan/.test(location.hash)) segarkan(); });
+const ORG=['proker','kegiatan'], snap=new Map(), hapus=new Set();
+let orgOn=false, orgSibuk=false;
+const arsip=()=>!!(window.IMM_ARSIP&&window.IMM_ARSIP());
+async function muatOrg(){
+  if(arsip()) return;
+  const r=await sb.rpc('org_data'); orgOn=!r.error&&Array.isArray(r.data); if(!orgOn) return;
+  snap.clear(); hapus.clear();
+  ORG.forEach(c=>{ DB[c]=r.data.filter(x=>x.c===c).map(x=>{ snap.set(c+'/'+x.id,{j:JSON.stringify(x.data),v:x.v}); return x.data; }); });
+}
+async function sinkron(){
+  if(orgSibuk||!orgOn||!ME||ME.status!=='aktif'||arsip()) return; orgSibuk=true;
+  try{
+    for(const c of ORG){
+      for(const item of [...(DB[c]||[])]){
+        const k=c+'/'+item.id, j=JSON.stringify(item), o=snap.get(k); if(o&&o.j===j) continue;
+        const r=await sb.rpc('org_save',{p_c:c,p_id:item.id,p_data:JSON.parse(j),p_v:o?o.v:null});
+        if(r.error) throw r.error; snap.set(k,{j,v:r.data});
+      }
+    }
+    for(const k of [...hapus]){
+      const [c,id]=k.split('/'); if((DB[c]||[]).some(x=>x.id===id)) continue;
+      const r=await sb.rpc('org_delete',{p_c:c,p_id:id}); if(r.error) throw r.error; hapus.delete(k); snap.delete(k);
+    }
+  }catch(e){
+    if(e.code){ err('Tidak tersimpan: '+e.message); await muatOrg(); render(); }  /* ditolak server */
+  }finally{ orgSibuk=false; }                                                       /* gangguan jaringan: dicoba lagi */
+}
+setInterval(sinkron,1500);
+const sesiAda=new Set(), sesiHapus=new Set(); let attOn=false, attSibuk=false;
+async function muatSesi(){
+  if(arsip()) return; const r=await sb.rpc('att_data'); attOn=!r.error&&Array.isArray(r.data); if(!attOn) return;
+  DB.sesi=r.data; sesiAda.clear(); r.data.forEach(x=>sesiAda.add(x.id));
+}
+async function sinkronSesi(){
+  if(attSibuk||!attOn||!ME||ME.status!=='aktif'||arsip()) return; attSibuk=true;
+  try{
+    for(const x of [...DB.sesi]){ if(sesiAda.has(x.id)||x.owner!==ME.id) continue;
+      const r=await sb.rpc('att_create',{p:x}); if(r.error) throw r.error; sesiAda.add(x.id); }
+    for(const id of [...sesiHapus]){ if(DB.sesi.some(x=>x.id===id)) continue;
+      const r=await sb.rpc('att_delete',{p_id:id}); if(r.error) throw r.error; sesiHapus.delete(id); sesiAda.delete(id); }
+  }catch(e){ if(e.code){ sesiHapus.clear(); err('Presensi tidak tersimpan: '+e.message); await muatSesi(); render(); } }
+  finally{ attSibuk=false; }
+}
+setInterval(sinkronSesi,1500);
+const HADIR={ok:'Presensi tercatat. Terima kasih',salah:'Kode salah atau tidak ditemukan.',ditutup:'Presensi sudah ditutup.',kategori:'Kategori presensi ini tidak sesuai dengan kader Anda.',sudah:'Sudah tercatat hadir.',terkunci:'Terlalu banyak percobaan. Coba lagi 5 menit.',nama:'Nama lengkap minimal 3 karakter.',penuh:'Daftar tamu sesi ini penuh.'};
+const hasilHadir=r=>{ if(r.error) return err(pesan(r.error)); if(r.data!=='ok') return err(HADIR[r.data]||'Presensi ditolak.'); toast(HADIR.ok); return true; };
+FORM.hadir=(fd,f)=>sekali(f,async()=>{ if(hasilHadir(await sb.rpc('att_checkin',{p_id:f.dataset.id,p_kode:T(fd.get('kode'))}))){ await muatSesi(); render(); } });
+FORM.tamu=(fd,f)=>sekali(f,async()=>{ if(hasilHadir(await sb.rpc('att_guest',{p_kode:T(fd.get('kode')),p_nama:T(fd.get('nama')),p_instansi:T(fd.get('instansi'))}))) f.reset(); });
+const _del=ACT.del; ACT.del=function(d){ if(d&&d.k==='sesi') sesiHapus.add(d.id); if(d&&ORG.includes(d.k)) hapus.add(d.k+'/'+d.id); return _del.apply(this,arguments); };
+addEventListener('beforeunload',e=>{ if(orgOn&&ME&&!arsip()&&ORG.some(c=>(DB[c]||[]).some(x=>(snap.get(c+'/'+x.id)||{}).j!==JSON.stringify(x)))) e.preventDefault(); });
 async function masuk(id){ try{ setMe(await muat(id)); }catch(e){ err(pesan(e)); } }
 FORM.login=async fd=>{ const r=await sb.auth.signInWithPassword({email:T(fd.get('email')).toLowerCase(),password:fd.get('pw')||''}); if(r.error) return err(pesan(r.error)); await masuk(r.data.user.id); };
+let sibuk=false;
+async function sekali(f,kerja){
+  if(sibuk) return; sibuk=true;
+  const b=f&&f.querySelector('button[type=submit]'); if(b){ b.disabled=true; b.classList.add('loading'); }
+  try{ return await kerja(); }
+  catch(e){ err(pesan(e)); }
+  finally{ sibuk=false; if(b){ b.disabled=false; b.classList.remove('loading'); } }
+}
 async function daftar(fd,data){
   const nama=T(fd.get('nama')).replace(/\s+/g,' '), email=T(fd.get('email')).toLowerCase(), pw=fd.get('pw')||'';
   if(nama.length<3) return err('Nama lengkap minimal 3 karakter.');
@@ -9711,11 +9792,12 @@ async function daftar(fd,data){
   if(r.error) return err(pesan(r.error));
   AUTH_TAB='login'; render(); toast('Periksa Gmail untuk mengonfirmasi akun, lalu masuk.');
 }
-FORM.register=fd=>{ const bidang=T(fd.get('bidang')), roleReq=T(fd.get('jabatan')); const e=checkReg(T(fd.get('nama')),T(fd.get('email')).toLowerCase(),bidang,roleReq); if(e) return err(e); return daftar(fd,{bidang:bidang==='PH'?'':bidang,roleReq}); };
-FORM.bootReg=fd=>daftar(fd,{boot_token:T(fd.get('token')),boot_role:fd.get('jabatan')});
+FORM.register=(fd,f)=>{ const bidang=T(fd.get('bidang')), roleReq=T(fd.get('jabatan')); const e=checkReg(T(fd.get('nama')),T(fd.get('email')).toLowerCase(),bidang,roleReq); if(e) return err(e); return sekali(f,()=>daftar(fd,{bidang:bidang==='PH'?'':bidang,roleReq})); };
+FORM.bootReg=(fd,f)=>sekali(f,()=>daftar(fd,{boot_token:T(fd.get('token')),boot_role:fd.get('jabatan')}));
 FORM.google=block('Masuk dengan Google belum tersedia.');
 const _out=ACT.logout; ACT.logout=function(){ sb.auth.signOut({scope:'local'}); DB.users=[]; return _out.apply(this,arguments); };
 const _gate=viewGate; viewGate=function(){ if(!ME||ME.status!=='menunggu') return _gate.apply(this,arguments);
+  if(ME.reg&&ME.reg.mem==='ditolak') return `<section class="glass card auth-sm gate"><h2>Pendaftaran ditolak</h2><p class="muted" style="margin:8px 0 14px">${esc(ME.reg.alasan||'')}</p><button class="btn btn-g wide" data-act="logout">Keluar</button></section>`;
   return `<section class="glass card auth-sm gate"><div class="logo" style="margin-bottom:14px">${ic('lock')}</div><h2>Verifikasi akun</h2><p class="muted" style="margin:8px 0 14px">Email <b>${esc(ME.email)}</b> sudah dikonfirmasi. Setelah Sekretaris menyetujui keanggotaanmu, masukkan kode 6 digit yang diberikan.</p><form data-form="verif" class="stack"><label>Kode verifikasi<input name="kode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label><button class="btn btn-w wide" type="submit">Verifikasi akun</button></form><button class="btn btn-g wide" data-act="logout" style="margin-top:12px">Keluar</button></section>`; };
 const HASIL={belum_disetujui:'Keanggotaanmu belum disetujui Sekretaris.',kode_salah:'Kode salah.',terkunci:'Terlalu banyak percobaan. Coba lagi 15 menit.',email_belum:'Email belum dikonfirmasi.',jabatan_terisi:'Jabatan sudah terisi. Hubungi Sekretaris.'};
 FORM.verif=async fd=>{ const r=await sb.rpc('verify_my_code',{p_code:T(fd.get('kode'))}); if(r.error) return err(pesan(r.error)); if(r.data!=='aktif') return err(HASIL[r.data]||'Verifikasi gagal.'); await masuk(ME.id); };
@@ -9727,9 +9809,17 @@ ACT.regSetuju=ACT.regKodeBaru=ACT.newCode=async d=>{
   u.reg.mem='disetujui'; render();
   openModal('Kode verifikasi · '+esc(u.nama),`<p class="muted">Disetujui sebagai ${esc(ROLES[role])}. Berikan kode ini hanya kepada ${esc(u.email)}.</p><div class="kode-big">${esc(r.data)}</div><button class="btn btn-g wide" data-act="copyKode" data-c="${esc(r.data)}">Salin kode</button>`);
 };
-FORM.regTolak=block('Penolakan pendaftaran belum dipindahkan ke server.');
+FORM.regTolak=async(fd,f)=>{ const r=await sb.rpc('reject_member',{p_user:f.dataset.id,p_alasan:T(fd.get('alasan'))}); if(r.error) return err(r.error.message); closeModal(); await segarkan(); toast('Pendaftaran ditolak.'); };
+FORM.pindah=fd=>aksiJab('move_request',{p_ke:T(fd.get('ke')),p_alasan:T(fd.get('alasan'))},'Pengajuan terkirim ke Sekretaris.');
+ACT.batal=d=>aksiJab('move_cancel',{p_id:d.id},'Pengajuan dibatalkan.');
+ACT.pindahOk=d=>aksiJab('move_decide',{p_id:d.id,p_ok:d.ok==='1'},d.ok==='1'?'Pengajuan disetujui.':'Pengajuan ditolak.');
+FORM.hapusAkun=block('Hapus akun belum tersambung ke server. Tidak ada yang dihapus.');
+FORM.pw=async(fd,f)=>sekali(f,async()=>{ const lama=fd.get('lama')||'', baru=fd.get('baru')||'';
+  if(baru.length<8||!/[A-Za-z]/.test(baru)||!/\d/.test(baru)) return err('Minimal 8 karakter, memuat huruf dan angka.');
+  const c=await sb.auth.signInWithPassword({email:ME.email,password:lama}); if(c.error) return err(/Invalid login/i.test(c.error.message)?'Kata sandi lama salah.':pesan(c.error));
+  const r=await sb.auth.updateUser({password:baru}); if(r.error) return err(pesan(r.error)); closeModal(); toast('Kata sandi diperbarui.'); });
 MODALS.lupaSandi=()=>({t:'Lupa kata sandi',h:'<form data-form="lupaEmail" class="stack"><label>Alamat Gmail<input name="email" type="email" required autocomplete="email"></label><button class="btn btn-w wide" type="submit">Kirim tautan reset</button></form>'});
-FORM.lupaEmail=async fd=>{ const r=await sb.auth.resetPasswordForEmail(T(fd.get('email')).toLowerCase(),{redirectTo:back}); if(r.error) return err(pesan(r.error)); closeModal(); toast('Jika email terdaftar, tautan reset sudah dikirim. Buka di browser ini.'); };
+FORM.lupaEmail=(fd,f)=>sekali(f,async()=>{ const r=await sb.auth.resetPasswordForEmail(T(fd.get('email')).toLowerCase(),{redirectTo:back}); if(r.error) return err(pesan(r.error)); closeModal(); toast('Jika email terdaftar, tautan reset sudah dikirim. Buka di browser ini.'); });
 FORM.sandiBaru=async fd=>{ const p=fd.get('pw')||''; if(p.length<8||!/[A-Za-z]/.test(p)||!/\d/.test(p)) return err('Minimal 8 karakter, memuat huruf dan angka.'); if(p!==fd.get('pw2')) return err('Konfirmasi tidak sama.'); const r=await sb.auth.updateUser({password:p}); if(r.error) return err(pesan(r.error)); closeModal(); toast('Kata sandi diperbarui.'); };
 let pulih=false;
 sb.auth.onAuthStateChange(ev=>{ if(ev==='PASSWORD_RECOVERY') pulih=true; });
