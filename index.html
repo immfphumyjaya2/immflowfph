@@ -9700,7 +9700,7 @@ async function muat(id){
   const u=DB.users.find(x=>x.id===id);
   if(admin(u)){ const w=await sb.rpc('list_pending'); if(w.error) throw w.error;
     w.data.forEach(r=>{ const x=DB.users.find(y=>y.id===r.id); if(x&&x.reg.mem!=='ditolak'||x&&r.role_disetujui) x.reg={mem:r.role_disetujui?'disetujui':'menunggu',email:r.email_terkonfirmasi?'terkonfirmasi':'belum'}; }); }
-  if(u.status==='aktif'){ await sinkron(); await muatOrg(); await sinkronSesi(); await muatSesi(); await sinkronTN(); await muatTN(); await muatKas(); await muatJabatan(); await refreshDash(); const p=await sb.rpc('move_data');
+  if(u.status==='aktif'){ await sinkron(); await muatOrg(); await sinkronSesi(); await muatSesi(); await sinkronTN(); await muatTN(); await muatKas(); await muatJabatan(); await refreshDash(); await sinkronChat(); await muatChat(true); const p=await sb.rpc('move_data');
     if(!p.error&&p.data) DB.pindah=p.data.map(x=>({id:x.id,userId:x.user_id,dari:x.dari,ke:x.ke,alasan:x.alasan,status:x.status,ts:Date.parse(x.ts)})); }
   return u;
 }
@@ -9837,6 +9837,37 @@ setInterval(()=>{ if(!ME||ME.status!=='aktif') return;
   if(sg!==DASH.sig){ DASH.sig=sg; clearTimeout(DASH.t); DASH.t=setTimeout(refreshDash,3500); } },2000);
 setInterval(refreshDash,20000);
 addEventListener('hashchange',()=>{ if(/dashboard/.test(location.hash)) refreshDash(); });
+/* Chat Flow: ruang dan pesan teks di server; pembaruan langsung lewat Realtime + polling cadangan */
+const chatR=new Map(), chatM=new Map(), chatGagal=new Set(); let chatOn=false, chatSibuk=false, chatSejak=null, chatMuat=false;
+const urut=()=>DB.chat.msgs.sort((a,b)=>a.ts-b.ts);
+async function muatChat(penuh){
+  if(chatMuat||!ME||ME.status!=='aktif') return; chatMuat=true;
+  try{ const r=await sb.rpc('chat_data',{p_since:penuh?null:chatSejak}); chatOn=!r.error&&r.data&&Array.isArray(r.data.rooms); if(!chatOn) return;
+    const c=DB.chat, lama=JSON.stringify([c.rooms.length,c.msgs.length,c.msgs.map(m=>m.id+(m.edited||'')+(m.del||'')+Object.keys(m.react||{}).length+(m.readBy||[]).length).join()]);
+    r.data.rooms.forEach(x=>{ chatR.set(x.id,JSON.stringify(x)); const i=c.rooms.findIndex(y=>y.id===x.id); if(i<0) c.rooms.push(x); else c.rooms[i]=Object.assign(c.rooms[i],x); });
+    r.data.msgs.forEach(x=>{ chatM.set(x.id,JSON.stringify(x)); const i=c.msgs.findIndex(y=>y.id===x.id); if(i<0) c.msgs.push(x); else c.msgs[i]=x; });
+    urut(); chatSejak=new Date(Date.parse(r.data.now)-5000).toISOString();
+    const baru=JSON.stringify([c.rooms.length,c.msgs.length,c.msgs.map(m=>m.id+(m.edited||'')+(m.del||'')+Object.keys(m.react||{}).length+(m.readBy||[]).length).join()]);
+    if(lama!==baru){ const a=document.activeElement; if(!(a&&a.matches&&a.matches('#chatComp textarea')&&a.value)) render(); }
+  }catch(e){} finally{ chatMuat=false; }
+}
+async function sinkronChat(){
+  if(chatSibuk||!chatOn||!ME||ME.status!=='aktif') return; chatSibuk=true;
+  try{ const c=DB.chat;
+    for(const r of [...c.rooms]){ if(chatGagal.has(r.id)) continue; const j=JSON.stringify(r); if(chatR.get(r.id)===j) continue;
+      const x=await sb.rpc('chat_room_save',{p:r});
+      if(x.error){ if(!x.error.code) throw x.error; chatGagal.add(r.id); c.rooms=c.rooms.filter(y=>y.id!==r.id); c.msgs=c.msgs.filter(m=>m.room!==r.id); err('Percakapan tidak tersimpan: '+x.error.message); render(); continue; }
+      const i=c.rooms.findIndex(y=>y.id===r.id); if(i>=0) c.rooms[i]=Object.assign(c.rooms[i],x.data); chatR.set(r.id,JSON.stringify(c.rooms[i])); }
+    const ubah=c.msgs.filter(m=>!m.blob&&!String(m.url||'').startsWith('blob:')&&!chatGagal.has(m.room)&&chatM.get(m.id)!==JSON.stringify(m)).slice(0,100);
+    if(ubah.length){ const x=await sb.rpc('chat_msg_save',{p:ubah}); if(x.error){ if(!x.error.code) throw x.error; ubah.forEach(m=>chatM.set(m.id,JSON.stringify(m))); err('Pesan tidak tersimpan: '+x.error.message); }
+      else{ x.data.forEach(d=>{ const i=c.msgs.findIndex(y=>y.id===d.id); if(i>=0){ c.msgs[i]=d; chatM.set(d.id,JSON.stringify(d)); } }); ubah.forEach(m=>{ if(!x.data.some(d=>d.id===m.id)) chatM.set(m.id,JSON.stringify(m)); }); urut(); render(); } }
+  }catch(e){} finally{ chatSibuk=false; }
+}
+const _sm=sendMsg; sendMsg=function(roomId,pl){ if(pl&&(pl.blob||pl.url)) return toast('Foto, video, suara, dan berkas di Chat Flow belum tersambung ke server. Kirim pesan teks.','err'); return _sm.apply(this,arguments); };
+const _cf=ACT.chatFile; ACT.chatFile=function(d,el){ if(el) el.value=''; return toast('Foto dan berkas di Chat Flow belum tersambung ke server.','err'); };
+setInterval(sinkronChat,1200);
+setInterval(()=>{ if(!ME||ME.status!=='aktif'||document.hidden) return; muatChat(); },/chat/.test(location.hash)?5000:5000);
+(function(){ try{ sb.channel('chat-msgs').on('postgres_changes',{event:'*',schema:'public',table:'chat_msgs'},()=>muatChat()).subscribe(); }catch(e){} })();
 const KUMPUL={tidak_berhak:'Tugas ini tidak ditujukan kepada Anda.',lewat:'Batas waktu sudah lewat.',teks:'Isi jawaban (maksimal 50.000 karakter).',dinilai:'Tugas sudah dinilai.'};
 FORM.kumpul=(fd,f)=>sekali(f,async()=>{ const file=fd.get('file'); if(file&&file.size>0) return err('Lampiran berkas belum tersambung ke server. Kirim jawaban teks dahulu.');
   const r=await sb.rpc('task_submit',{p_id:f.dataset.id,p_teks:T(fd.get('teks'))}); if(r.error) return err(pesan(r.error)); if(r.data!=='ok') return err(KUMPUL[r.data]||'Gagal.'); await muatTN(); closeModal(); render(); toast('Jawaban terkirim.'); });
