@@ -1153,6 +1153,7 @@ function renderCore(){
   const r=route(), app=$('#app');
   if(!ME){
     if(r.page==='hadir') app.innerHTML=publicShell(viewHadir(),'hadir');
+    else if(r.page==='forum') app.innerHTML=publicShell(VIEWS.forum(r.param),'forum');
     else if(r.page==='berita') app.innerHTML=publicShell(VIEWS.berita(r.param),'berita');
     else app.innerHTML=viewLanding();
     return;
@@ -6464,7 +6465,7 @@ function repTree(t){ const all=fRep(t.id), ids=new Set(all.map(r=>r.id)), by={};
   const kb=(kids,d)=>`<div style="margin:8px 0 0 ${d<4?14:0}px;padding-left:10px;border-left:2px solid rgba(128,128,128,.35);display:flex;flex-direction:column;gap:8px">${kids}</div>`;
   const walk=(p,d)=>(by[p]||[]).sort((a,c)=>a.ts-c.ts).map(r=>{ const kids=by[r.id]?walk(r.id,Math.min(d+1,4)):''; if(r.st==='del'){ return kids?`<div class="item" style="flex-direction:column;align-items:stretch"><small class="muted">Balasan ini telah dihapus.</small>${kb(kids,d)}</div>`:''; } return repItem(t,r,kids,d); }).join('');
   return walk('',0); }
-function repItem(t,r,kids,d){ const w=who(r.by,r.nama), mod=modForum(ME,t.bidang), mine=OWN.has(r.id)||(member()&&r.by===ME.id);
+function repItem(t,r,kids,d){ const w=who(r.by,r.nama), mod=modForum(ME,t.bidang), mine=member()&&r.by===ME.id;
   return `<div class="item" style="flex-direction:column;align-items:stretch"><div class="row start" style="gap:8px">${AVT(w.n)}<div class="grow"><span class="row start" style="gap:6px;flex-wrap:wrap"><b>${esc(w.n)}</b><span class="badge">${esc(w.b)}</span></span><small style="display:block">${esc(fmtT(r.ts))}${r.to?' · membalas '+esc(r.to):''}</small></div></div><p style="margin:8px 0;line-height:1.55;overflow-wrap:anywhere">${multi(r.teks)}</p>
   <div class="row start" style="gap:6px">${t.kunci?'':`<button class="btn btn-g sm" data-act="fBalasTog" data-id="${esc(r.id)}">Balas</button>`}${(mine||mod)?`<button class="btn btn-g sm" data-act="fBalasDel" data-id="${esc(r.id)}">Hapus</button>`:''}</div>${FOPEN.has(r.id)&&!t.kunci?repBox(t,r.id,w.n):''}${kids?`<div style="margin:8px 0 0 ${d<4?14:0}px;padding-left:10px;border-left:2px solid rgba(128,128,128,.35);display:flex;flex-direction:column;gap:8px">${kids}</div>`:''}</div>`; }
 function threadView(t){ const w=who(t.by,t.byNama), mod=modForum(ME,t.bidang), mineT=member()&&t.by===ME.id;
@@ -6476,7 +6477,7 @@ VIEWS.forum=param=>{ const [b0,tid]=String(param||'').split('/'), b=BIDANG.inclu
   const chips=`<nav class="rr-cats" aria-label="Bidang"><a class="rr-chip ${b?'':'on'}" href="#/forum">Semua</a>${BIDANG.map(x=>`<a class="rr-chip ${b===x?'on':''}" href="#/forum/${encodeURIComponent(x)}">${esc(x)}</a>`).join('')}</nav>`;
   const ts=fTop(b), add=b&&leadOf(ME,b)?`<button class="btn btn-w" data-m="fTopik" data-b="${esc(b)}">${ic('plus')}Topik Diskusi</button>`:'';
   return pageHead('Forum Diskusi'+(b?' · Bidang '+esc(b):''),'Topik dari Kepala Bidang dan Sekretaris Bidang. Terbuka untuk dibaca dan ditanggapi siapa saja tanpa login.',add)+chips+`<div class="list">${ts.map(t=>`<div class="glass card" style="padding:6px">${topicRow(t)}</div>`).join('')||empty('Belum ada topik diskusi.')}</div>`; };
-FORM.fBalas=(fd,f)=>{ const t=DB.fTopik.find(x=>x.id===f.dataset.tp&&x.st!=='del'); if(!t) return toast('Topik tidak ditemukan.','err'); if(t.kunci) return toast('Topik ini dikunci.','err'); if(!fCanIn(ME,t.bidang)) return toast('Anda tidak punya akses forum diskusi ini.','err');
+FORM.fBalas=(fd,f)=>{ const t=DB.fTopik.find(x=>x.id===f.dataset.tp&&x.st!=='del'); if(!t) return toast('Topik tidak ditemukan.','err'); if(t.kunci) return toast('Topik ini dikunci.','err');
   const teks=clean(fd.get('teks')), e=spam('fbl',fd,teks); if(e) return toast(e,'err'); if(teks.length>1500) return toast('Maksimal 1500 karakter.','err');
   const par=f.dataset.par||null; if(par&&!DB.fBalas.some(x=>x.id===par&&x.tp===t.id)) return toast('Balasan yang dituju tidak ditemukan.','err');
   const r={id:uid(),tp:t.id,par,nama:member()?ME.nama:(cleanName(fd.get('nama'))||'Pengunjung'),teks,ts:now(),by:member()?ME.id:null,st:'ok'}; if(par&&f.dataset.to) r.to=f.dataset.to.slice(0,40); if(t.kid) r.kid=t.kid;
@@ -9703,7 +9704,7 @@ async function muat(id){
   const u=DB.users.find(x=>x.id===id);
   if(admin(u)){ const w=await sb.rpc('list_pending'); if(w.error) throw w.error;
     w.data.forEach(r=>{ const x=DB.users.find(y=>y.id===r.id); if(x&&x.reg.mem!=='ditolak'||x&&r.role_disetujui) x.reg={mem:r.role_disetujui?'disetujui':'menunggu',email:r.email_terkonfirmasi?'terkonfirmasi':'belum'}; }); }
-  if(u.status==='aktif'){ await sinkron(); await muatOrg(); await sinkronSesi(); await muatSesi(); await sinkronTN(); await muatTN(); await muatKas(); await muatJabatan(); await refreshDash(); await sinkronChat(); await muatChat(true); const p=await sb.rpc('move_data');
+  if(u.status==='aktif'){ await sinkron(); await muatOrg(); await sinkronSesi(); await muatSesi(); await sinkronTN(); await muatTN(); await muatKas(); await muatJabatan(); await refreshDash(); await muatForum(); await sinkronChat(); await muatChat(true); const p=await sb.rpc('move_data');
     if(!p.error&&p.data) DB.pindah=p.data.map(x=>({id:x.id,userId:x.user_id,dari:x.dari,ke:x.ke,alasan:x.alasan,status:x.status,ts:Date.parse(x.ts)})); }
   return u;
 }
@@ -9874,6 +9875,40 @@ const _cf=ACT.chatFile; ACT.chatFile=function(d,el){ if(el) el.value=''; return 
 setInterval(sinkronChat,1200);
 setInterval(()=>{ if(!ME||ME.status!=='aktif'||document.hidden) return; muatChat(); },/chat/.test(location.hash)?5000:5000);
 (function(){ try{ sb.channel('chat-msgs').on('postgres_changes',{event:'*',schema:'public',table:'chat_msgs'},()=>muatChat()).subscribe(); }catch(e){} })();
+/* Forum diskusi: dibaca publik, topik oleh Kabid/Sekbid, tanggapan oleh siapa pun */
+const fSnap=new Map(); let fSibuk=false;
+const fSig=()=>JSON.stringify([DB.fTopik.map(t=>t.id+(t.kunci?1:0)+(t.st||'')),DB.fBalas.map(r=>r.id+(r.st||''))]);
+async function muatForum(){
+  const r=await sb.rpc('forum_data'); if(r.error||!r.data||!Array.isArray(r.data.topik)) return false;
+  const lama=fSig(); DB.fTopik=r.data.topik; DB.fBalas=r.data.balas; fSnap.clear();
+  DB.fTopik.forEach(t=>fSnap.set('t/'+t.id,JSON.stringify(t))); DB.fBalas.forEach(x=>fSnap.set('r/'+x.id,JSON.stringify(x)));
+  return lama!==fSig();
+}
+const _fb=FORM.fBalas; FORM.fBalas=function(fd,f){ const n=DB.fBalas.length; _fb.apply(this,arguments); if(DB.fBalas.length<=n) return;
+  const r=DB.fBalas[DB.fBalas.length-1];
+  sb.rpc('forum_reply',{p:r}).then(x=>{ const i=DB.fBalas.findIndex(y=>y.id===r.id);
+    if(x.error){ if(i>=0) DB.fBalas.splice(i,1); render(); return err(pesan(x.error)); }
+    if(i>=0) DB.fBalas[i]=x.data; fSnap.set('r/'+r.id,JSON.stringify(x.data)); render(); },()=>{ const i=DB.fBalas.findIndex(y=>y.id===r.id); if(i>=0) DB.fBalas.splice(i,1); render(); err('Koneksi gagal. Tanggapan belum terkirim.'); }); };
+const _ft=FORM.fTopik; FORM.fTopik=async function(fd,f){ const g=fd.get('lamp'); if(g&&g.size>0) return err('Lampiran forum belum tersambung ke server. Terbitkan topik tanpa lampiran.');
+  const n=DB.fTopik.length; await _ft.apply(this,arguments); if(DB.fTopik.length<=n) return;
+  const t=DB.fTopik[DB.fTopik.length-1]; const x=await sb.rpc('forum_topic_save',{p:t,p_new:true});
+  const i=DB.fTopik.findIndex(y=>y.id===t.id); if(x.error){ if(i>=0) DB.fTopik.splice(i,1); render(); return err(pesan(x.error)); }
+  if(i>=0) DB.fTopik[i]=x.data; fSnap.set('t/'+t.id,JSON.stringify(x.data)); render(); };
+async function sinkronForum(){
+  if(fSibuk||!AKUN) return; fSibuk=true;
+  try{
+    for(const t of [...DB.fTopik]){ const k='t/'+t.id, o=fSnap.get(k); if(!o||o===JSON.stringify(t)) continue;
+      const x=await sb.rpc('forum_topic_save',{p:t,p_new:false}); if(x.error) throw x.error;
+      const i=DB.fTopik.findIndex(y=>y.id===t.id); if(i>=0) DB.fTopik[i]=x.data; fSnap.set(k,JSON.stringify(x.data)); }
+    for(const r of [...DB.fBalas]){ const k='r/'+r.id, o=fSnap.get(k); if(!o||o===JSON.stringify(r)) continue;
+      if(r.st==='del'){ const x=await sb.rpc('forum_reply_del',{p_id:r.id}); if(x.error) throw x.error; }
+      fSnap.set(k,JSON.stringify(r)); }
+  }catch(e){ if(e.code){ err('Forum tidak tersimpan: '+e.message); if(await muatForum()) render(); } }
+  finally{ fSibuk=false; }
+}
+setInterval(sinkronForum,1500);
+setInterval(async()=>{ if(document.hidden) return; const a=document.activeElement; if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value) return; if(await muatForum()) render(); },20000);
+addEventListener('hashchange',async()=>{ if(/forum|bidang/.test(location.hash)&&await muatForum()) render(); });
 const hideQ=new Set();
 VIEWS.notif=()=>{
   const list=notifFor(ME), adaBaca=list.some(n=>n.readBy.includes(ME.id));
@@ -9923,7 +9958,7 @@ async function daftar(fd,data){
 FORM.register=(fd,f)=>{ const bidang=T(fd.get('bidang')), roleReq=T(fd.get('jabatan')); const e=checkReg(T(fd.get('nama')),T(fd.get('email')).toLowerCase(),bidang,roleReq); if(e) return err(e); return sekali(f,()=>daftar(fd,{bidang:bidang==='PH'?'':bidang,roleReq})); };
 FORM.bootReg=(fd,f)=>sekali(f,()=>daftar(fd,{boot_token:T(fd.get('token')),boot_role:fd.get('jabatan')}));
 FORM.google=block('Masuk dengan Google belum tersedia.');
-const _out=ACT.logout; ACT.logout=function(){ sb.auth.signOut({scope:'local'}); DB.users=[]; AKUN=null; orgOn=attOn=tnOn=kasOn=chatOn=false; chatR.clear(); chatM.clear(); chatGagal.clear(); chatSejak=null; snap.clear(); hapus.clear(); sesiAda.clear(); sesiHapus.clear(); tg.clear(); tgHapus.clear(); nt.clear(); hideQ.clear(); return _out.apply(this,arguments); };
+const _out=ACT.logout; ACT.logout=function(){ sb.auth.signOut({scope:'local'}); DB.users=[]; AKUN=null; orgOn=attOn=tnOn=kasOn=chatOn=false; chatR.clear(); chatM.clear(); chatGagal.clear(); chatSejak=null; snap.clear(); hapus.clear(); sesiAda.clear(); sesiHapus.clear(); tg.clear(); tgHapus.clear(); nt.clear(); hideQ.clear(); fSnap.clear(); return _out.apply(this,arguments); };
 const _gate=viewGate; viewGate=function(){ if(!ME||ME.status!=='menunggu') return _gate.apply(this,arguments);
   if(ME.reg&&ME.reg.mem==='ditolak') return `<section class="glass card auth-sm gate"><h2>Pendaftaran ditolak</h2><p class="muted" style="margin:8px 0 14px">${esc(ME.reg.alasan||'')}</p><button class="btn btn-g wide" data-act="logout">Keluar</button></section>`;
   return `<section class="glass card auth-sm gate"><div class="logo" style="margin-bottom:14px">${ic('lock')}</div><h2>Verifikasi akun</h2><p class="muted" style="margin:8px 0 14px">Email <b>${esc(ME.email)}</b> sudah dikonfirmasi. Setelah Sekretaris menyetujui keanggotaanmu, masukkan kode 6 digit yang diberikan.</p><form data-form="verif" class="stack"><label>Kode verifikasi<input name="kode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label><button class="btn btn-w wide" type="submit">Verifikasi akun</button></form><button class="btn btn-g wide" data-act="logout" style="margin-top:12px">Keluar</button></section>`; };
@@ -9956,7 +9991,7 @@ const tunggu=setInterval(async()=>{
   const b=await sb.rpc('needs_bootstrap'); if(!b.error) DB.boot={done:!b.data};
   DB.users=[]; ME=null;
   const s=(await sb.auth.getSession()).data.session;
-  if(s) await masuk(s.user.id); else render();
+  if(s) await masuk(s.user.id); else { await muatForum(); render(); }
   if(pulih) openModal('Kata sandi baru','<form data-form="sandiBaru" class="stack"><label>Kata sandi baru<input name="pw" type="password" minlength="8" required autocomplete="new-password"></label><label>Ulangi<input name="pw2" type="password" minlength="8" required autocomplete="new-password"></label><button class="btn btn-w wide" type="submit">Simpan</button></form>');
 },200);
 })();
