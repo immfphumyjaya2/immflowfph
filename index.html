@@ -9844,7 +9844,7 @@ async function muatChat(penuh){
   if(chatMuat||!ME||ME.status!=='aktif') return; chatMuat=true;
   try{ const r=await sb.rpc('chat_data',{p_since:penuh?null:chatSejak}); chatOn=!r.error&&r.data&&Array.isArray(r.data.rooms); if(!chatOn) return;
     const c=DB.chat, lama=JSON.stringify([c.rooms.length,c.msgs.length,c.msgs.map(m=>m.id+(m.edited||'')+(m.del||'')+Object.keys(m.react||{}).length+(m.readBy||[]).length).join()]);
-    r.data.rooms.forEach(x=>{ chatR.set(x.id,JSON.stringify(x)); const i=c.rooms.findIndex(y=>y.id===x.id); if(i<0) c.rooms.push(x); else c.rooms[i]=Object.assign(c.rooms[i],x); });
+    r.data.rooms.forEach(x=>{ const i=c.rooms.findIndex(y=>y.id===x.id); if(i<0) c.rooms.push(x); else c.rooms[i]=Object.assign(c.rooms[i],x); chatR.set(x.id,JSON.stringify(c.rooms[i<0?c.rooms.length-1:i])); });
     r.data.msgs.forEach(x=>{ chatM.set(x.id,JSON.stringify(x)); const i=c.msgs.findIndex(y=>y.id===x.id); if(i<0) c.msgs.push(x); else c.msgs[i]=x; });
     urut(); chatSejak=new Date(Date.parse(r.data.now)-5000).toISOString();
     const baru=JSON.stringify([c.rooms.length,c.msgs.length,c.msgs.map(m=>m.id+(m.edited||'')+(m.del||'')+Object.keys(m.react||{}).length+(m.readBy||[]).length).join()]);
