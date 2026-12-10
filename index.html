@@ -1,5 +1,9 @@
 <!doctype html>
 <html lang="id">
+<script
+  src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+  async defer>
+</script>
 <head>
 <meta name="google-site-verification" content="OeLvT582ZvMVeHpNN3Tc0dVoPCcKcO6PdhANAKtCklw" />
 <meta charset="utf-8">
@@ -1253,6 +1257,9 @@ function viewLanding(){
   const formLogin=`<form data-form="login" class="stack">
       <label>Email<input name="email" type="email" required autocomplete="username" placeholder="nama@immfph.id"></label>
       <label>Kata sandi<input name="pw" type="password" required autocomplete="current-password"></label>
+      <div class="cf-turnstile"
+     data-sitekey="0x4AAAAAAGo6Znm0BLGIdkzM"
+     data-theme="auto"></div>
       <button class="btn btn-b wide" type="submit">Masuk</button></form>`;
   const formRegister=`<form data-form="register" class="stack">
       <label>Nama lengkap<input name="nama" required maxlength="80" autocomplete="name"></label>
@@ -1260,6 +1267,9 @@ function viewLanding(){
       <label>Bidang yang diminati<select name="bidang"><option value="">Belum memilih</option>${optList(BIDANG,'')}</select></label>
       <div class="grid2"><label>Kata sandi<input name="pw" type="password" minlength="8" required autocomplete="new-password"></label>
       <label>Ulangi<input name="pw2" type="password" minlength="8" required autocomplete="new-password"></label></div>
+      <div class="cf-turnstile"
+     data-sitekey="0x4AAAAAAGo6Znm0BLGIdkzM"
+     data-theme="auto"></div>
       <button class="btn btn-w wide" type="submit">Daftar</button>
       <p class="fine" style="margin:0">Setelah mendaftar, masukkan kode verifikasi yang diberikan Sekretaris atau Admin.</p></form>`;
   return `<div class="landing">
