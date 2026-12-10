@@ -1149,7 +1149,7 @@ function render(){
   if(location.hash!==lastHash){ window.scrollTo(0,0); lastHash=location.hash; }
 }
 function renderCore(){
-  document.body.classList.remove('drawer-open');
+  if(!window.IMM_BG) document.body.classList.remove('drawer-open');
   const r=route(), app=$('#app');
   if(!ME){
     if(r.page==='hadir') app.innerHTML=publicShell(viewHadir(),'hadir');
@@ -1169,7 +1169,7 @@ function renderCore(){
   }
   const content=can.page(ME,page)?VIEWS[page](r.param):deniedView(page);
   const banner=ME.status==='demisioner'?`<div class="alert">Akun demisioner. Anda dapat membaca Ruang Riuh, notifikasi, dan Arsip periode sebelumnya (hanya baca). Informasi internal periode aktif tidak dapat diakses.</div>`:'';
-  app.innerHTML=appShell(page,banner+content);
+  { const H=appShell(page,banner+content); if(!(window.IMM_BG&&app.__h===H)) app.innerHTML=H; app.__h=H; }
 }
 function deniedView(page){
   const adm=PAGES[page]&&PAGES[page].adm;
@@ -9943,6 +9943,32 @@ const tunggu=setInterval(async()=>{
   if(s) await masuk(s.user.id); else render();
   if(pulih) openModal('Kata sandi baru','<form data-form="sandiBaru" class="stack"><label>Kata sandi baru<input name="pw" type="password" minlength="8" required autocomplete="new-password"></label><label>Ulangi<input name="pw2" type="password" minlength="8" required autocomplete="new-password"></label><button class="btn btn-w wide" type="submit">Simpan</button></form>');
 },200);
+})();
+</script>
+
+<script id="render-tenang">
+/* Render latar belakang (hasil sinkronisasi) tidak lagi memutar ulang animasi, tidak menutup sidebar, dan tidak mengganggu input. */
+(()=>{
+  const st=document.createElement('style');
+  st.textContent='body.bg-calm #app *,body.bg-calm #app *::before,body.bg-calm #app *::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;animation-fill-mode:both!important}';
+  document.head.appendChild(st);
+  let ult=0, tunda=false, lm;
+  ['pointerdown','touchstart','keydown','change','input'].forEach(e=>addEventListener(e,()=>{ ult=Date.now(); },true));
+  const aman=()=>{
+    const m=document.getElementById('modal'); if(m&&!m.hidden) return false;
+    if(document.body.classList.contains('drawer-open')) return false;
+    const a=document.activeElement; if(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select')&&a.value) return false;
+    return true;
+  };
+  const asli=render;
+  render=function(){
+    const latar=Date.now()-ult>800&&location.hash===lastHash&&!!ME&&lm===ME.id+ME.status;
+    if(latar){ if(!aman()){ tunda=true; return; } document.body.classList.add('bg-calm'); window.IMM_BG=true; }
+    else{ document.body.classList.remove('bg-calm'); window.IMM_BG=false; }
+    try{ return asli.apply(this,arguments); }
+    finally{ window.IMM_BG=false; lm=ME?ME.id+ME.status:''; }
+  };
+  setInterval(()=>{ if(tunda&&aman()){ tunda=false; render(); } },1000);
 })();
 </script>
 </body>
