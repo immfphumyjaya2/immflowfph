@@ -9947,11 +9947,9 @@ const tunggu=setInterval(async()=>{
 </script>
 
 <script id="render-tenang">
-/* Render latar belakang (hasil sinkronisasi) tidak lagi memutar ulang animasi, tidak menutup sidebar, dan tidak mengganggu input. */
+/* Render ulang di halaman yang sama (data tersegarkan, kirim pesan, dll.) tidak memutar ulang animasi masuk.
+   Animasi yang berulang terus (lonceng, titik notifikasi) tetap berjalan. Animasi masuk hanya saat pindah halaman atau login. */
 (()=>{
-  const st=document.createElement('style');
-  st.textContent='body.bg-calm #app *,body.bg-calm #app *::before,body.bg-calm #app *::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;animation-fill-mode:both!important}';
-  document.head.appendChild(st);
   let ult=0, tunda=false, lm;
   ['pointerdown','touchstart','keydown','change','input'].forEach(e=>addEventListener(e,()=>{ ult=Date.now(); },true));
   const aman=()=>{
@@ -9962,11 +9960,16 @@ const tunggu=setInterval(async()=>{
   };
   const asli=render;
   render=function(){
-    const latar=Date.now()-ult>800&&location.hash===lastHash&&!!ME&&lm===ME.id+ME.status;
-    if(latar){ if(!aman()){ tunda=true; return; } document.body.classList.add('bg-calm'); window.IMM_BG=true; }
-    else{ document.body.classList.remove('bg-calm'); window.IMM_BG=false; }
+    const halamanSama=location.hash===lastHash&&!!ME&&lm===ME.id+ME.status;
+    const latar=halamanSama&&Date.now()-ult>800;
+    if(latar){ if(!aman()){ tunda=true; return; } window.IMM_BG=true; } else window.IMM_BG=false;
     try{ return asli.apply(this,arguments); }
-    finally{ window.IMM_BG=false; lm=ME?ME.id+ME.status:''; }
+    finally{
+      window.IMM_BG=false; lm=ME?ME.id+ME.status:'';
+      if(halamanSama){ const app=document.getElementById('app');
+        try{ document.getAnimations().forEach(a=>{ if(!(window.CSSAnimation&&a instanceof CSSAnimation)) return; const t=a.effect&&a.effect.target; if(!t||!app||!app.contains(t)) return;
+          if(a.effect.getComputedTiming().iterations===Infinity) return; a.finish(); }); }catch(e){} }
+    }
   };
   setInterval(()=>{ if(tunda&&aman()){ tunda=false; render(); } },1000);
 })();
