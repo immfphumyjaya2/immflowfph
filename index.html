@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="google-site-verification" content="OeLvT582ZvMVeHpNN3Tc0dVoPCcKcO6PdhANAKtCklw">
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://accounts.google.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https: blob: data: https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-src https://www.google.com https://maps.google.com https://challenges.cloudflare.com; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -1254,9 +1254,7 @@ function viewLanding(){
   const formLogin=`<form data-form="login" class="stack">
       <label>Email<input name="email" type="email" required autocomplete="username" placeholder="nama@immfph.id"></label>
       <label>Kata sandi<input name="pw" type="password" required autocomplete="current-password"></label>
-      <div class="cf-turnstile"
-     data-sitekey="0x4AAAAAAGo6Znm0BLGIdkzM"
-     data-theme="auto"></div>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAGo6Znm0BLGIdkzM" data-theme="auto"></div>
       <button class="btn btn-b wide" type="submit">Masuk</button></form>`;
   const formRegister=`<form data-form="register" class="stack">
       <label>Nama lengkap<input name="nama" required maxlength="80" autocomplete="name"></label>
@@ -1264,9 +1262,7 @@ function viewLanding(){
       <label>Bidang yang diminati<select name="bidang"><option value="">Belum memilih</option>${optList(BIDANG,'')}</select></label>
       <div class="grid2"><label>Kata sandi<input name="pw" type="password" minlength="8" required autocomplete="new-password"></label>
       <label>Ulangi<input name="pw2" type="password" minlength="8" required autocomplete="new-password"></label></div>
-      <div class="cf-turnstile"
-     data-sitekey="0x4AAAAAAGo6Znm0BLGIdkzM"
-     data-theme="auto"></div>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAGo6Znm0BLGIdkzM" data-theme="auto"></div>
       <button class="btn btn-w wide" type="submit">Daftar</button>
       <p class="fine" style="margin:0">Setelah mendaftar, masukkan kode verifikasi yang diberikan Sekretaris atau Admin.</p></form>`;
   return `<div class="landing">
@@ -9733,7 +9729,7 @@ FORM.jabPH=fd=>{ const x=DB.users.find(u=>u.id===fd.get('u')), role=fd.get('role
   const arg={p_user:x.id,p_role:role,p_replace:!!fd.get('ganti'),p_note:T(fd.get('cat')).slice(0,500)};
   askConfirm(`Naikkan ${x.nama} menjadi ${ROLES[role]} (Pimpinan Harian)?`,()=>aksiJab('role_set_ph',arg,'Struktur Pimpinan Harian diperbarui.')); };
 addEventListener('hashchange',()=>{ if(/jabatan|pindah|verifikasi|proker|kegiatan|kalender|presensi|rekap|papan|kas/.test(location.hash)) segarkan(); });
-const ORG=['proker','kegiatan'], snap=new Map(), hapus=new Set();
+const ORG=['proker','kegiatan','pengumuman'], snap=new Map(), hapus=new Set();
 let orgOn=false, orgSibuk=false;
 const arsip=()=>!!(window.IMM_ARSIP&&window.IMM_ARSIP());
 async function muatOrg(){
@@ -9741,6 +9737,7 @@ async function muatOrg(){
   const r=await sb.rpc('org_data'); orgOn=!r.error&&Array.isArray(r.data); if(!orgOn) return;
   snap.clear(); hapus.clear();
   ORG.forEach(c=>{ DB[c]=r.data.filter(x=>x.c===c).map(x=>{ snap.set(c+'/'+x.id,{j:JSON.stringify(x.data),v:x.v}); return x.data; }); });
+  DB.bidangInfo={}; r.data.filter(x=>x.c==='bidinfo').forEach(x=>{ snap.set('bidinfo/'+x.id,{j:JSON.stringify(x.data),v:x.v}); DB.bidangInfo[x.id]=x.data.info; });
 }
 async function sinkron(){
   if(orgSibuk||!orgOn||!ME||ME.status!=='aktif'||arsip()) return; orgSibuk=true;
@@ -9752,6 +9749,9 @@ async function sinkron(){
         if(r.error) throw r.error; snap.set(k,{j,v:r.data});
       }
     }
+    for(const b of Object.keys(DB.bidangInfo||{})){ if(!canManageBidang(ME,b)) continue;
+      const w={id:b,bidang:b,info:DB.bidangInfo[b]}, j=JSON.stringify(w), o=snap.get('bidinfo/'+b); if(o&&o.j===j) continue;
+      const r=await sb.rpc('org_save',{p_c:'bidinfo',p_id:b,p_data:w,p_v:o?o.v:null}); if(r.error) throw r.error; snap.set('bidinfo/'+b,{j,v:r.data}); }
     for(const k of [...hapus]){
       const [c,id]=k.split('/'); if((DB[c]||[]).some(x=>x.id===id)) continue;
       const r=await sb.rpc('org_delete',{p_c:c,p_id:id}); if(r.error) throw r.error; hapus.delete(k); snap.delete(k);
@@ -9916,6 +9916,7 @@ async function sinkronForum(){
 setInterval(sinkronForum,1500);
 setInterval(async()=>{ if(document.hidden) return; const a=document.activeElement; if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value) return; if(await muatForum()) render(); },20000);
 addEventListener('hashchange',async()=>{ if(/forum|bidang/.test(location.hash)&&await muatForum()) render(); });
+const _eb=FORM.editBidang; FORM.editBidang=function(fd,f){ const g=fd.get('foto'); if(g&&g.size>0) return err('Foto bidang belum tersambung ke server. Simpan teks tanpa mengganti foto.'); return _eb.apply(this,arguments); };
 const hideQ=new Set();
 VIEWS.notif=()=>{
   const list=notifFor(ME), adaBaca=list.some(n=>n.readBy.includes(ME.id));
@@ -9943,7 +9944,7 @@ FORM.tamu=(fd,f)=>sekali(f,async()=>{ if(hasilHadir(await sb.rpc('att_guest',{p_
 const _del=ACT.del; ACT.del=function(d){ if(d&&d.k==='sesi') sesiHapus.add(d.id); if(d&&d.k==='tugas') tgHapus.add(d.id); if(d&&ORG.includes(d.k)) hapus.add(d.k+'/'+d.id); return _del.apply(this,arguments); };
 addEventListener('beforeunload',e=>{ if(orgOn&&ME&&!arsip()&&ORG.some(c=>(DB[c]||[]).some(x=>(snap.get(c+'/'+x.id)||{}).j!==JSON.stringify(x)))) e.preventDefault(); });
 async function masuk(id){ try{ setMe(await muat(id)); }catch(e){ err(pesan(e)); } }
-FORM.login=async fd=>{ const r=await sb.auth.signInWithPassword({email:T(fd.get('email')).toLowerCase(),password:fd.get('pw')||''}); if(r.error) return err(pesan(r.error)); await masuk(r.data.user.id); };
+FORM.login=async fd=>{ const r=await sb.auth.signInWithPassword({email:T(fd.get('email')).toLowerCase(),password:fd.get('pw')||'',options:{captchaToken:fd.get('cf-turnstile-response')||undefined}}); if(window.cfReset) cfReset(); if(r.error) return err(pesan(r.error)); await masuk(r.data.user.id); };
 let sibuk=false;
 async function sekali(f,kerja){
   if(sibuk) return; sibuk=true;
@@ -9958,7 +9959,7 @@ async function daftar(fd,data){
   if(!/^[a-z0-9._%+-]+@(gmail|googlemail)\.com$/.test(email)) return err('Gunakan alamat Gmail yang valid.');
   if(pw.length<8||!/[A-Za-z]/.test(pw)||!/\d/.test(pw)) return err('Kata sandi minimal 8 karakter dan memuat huruf serta angka.');
   if(pw!==(fd.get('pw2')||'')) return err('Konfirmasi kata sandi tidak sama.');
-  const r=await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:back,data:Object.assign({nama},data)}});
+  const r=await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:back,captchaToken:fd.get('cf-turnstile-response')||undefined,data:Object.assign({nama},data)}}); if(window.cfReset) cfReset();
   if(r.error) return err(pesan(r.error));
   AUTH_TAB='login'; render(); toast('Periksa Gmail untuk mengonfirmasi akun, lalu masuk.');
 }
@@ -10033,5 +10034,15 @@ const tunggu=setInterval(async()=>{
 })();
 </script>
 <script>try{ if(sessionStorage.getItem('imm-splash')){ var sp=document.getElementById('splash'); if(sp){ sp.style.display='none'; } } else sessionStorage.setItem('imm-splash','1'); }catch(e){}</script>
+<script id="turnstile-render">
+(function(){ var ids=[];
+  window.cfReset=function(){ try{ ids.forEach(function(i){ turnstile.reset(i); }); }catch(e){} };
+  setInterval(function(){ if(!window.turnstile||!turnstile.render) return;
+    document.querySelectorAll('.cf-turnstile').forEach(function(el){ if(el.getAttribute('data-cf-ok')) return; el.setAttribute('data-cf-ok','1');
+      try{ var id=turnstile.render(el,{sitekey:el.getAttribute('data-sitekey'),theme:el.getAttribute('data-theme')||'auto'}); ids.push(id); }catch(e){ el.removeAttribute('data-cf-ok'); } });
+    ids=ids.filter(function(i){ try{ return !!turnstile.getResponse!==undefined; }catch(e){ return false; } });
+  },700);
+})();
+</script>
 </body>
 </html>
