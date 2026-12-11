@@ -1146,8 +1146,8 @@ function render(){
     $('#app').innerHTML=`<div class="landing" style="grid-template-columns:1fr"><section class="glass card auth-sm"><h2>Halaman gagal dimuat</h2><p class="muted" style="margin:8px 0 16px">Terjadi kesalahan saat membuka halaman ini. Data Anda tidak hilang.</p><button class="btn btn-w wide" data-act="home">Kembali ke awal</button></section></div>`;
   }
   const nb=$('.sidebar .sb-scroll');
-  if(nb){ nb.scrollTop=st; const on=nb.querySelector('.nav-item.on'); if(on) on.scrollIntoView({block:'nearest'}); }
-  if(location.hash!==lastHash){ window.scrollTo(0,0); lastHash=location.hash; }
+  if(nb){ nb.scrollTop=st; const on=nb.querySelector('.nav-item.on'); if(on&&location.hash!==lastHash){ const a=on.getBoundingClientRect(), b=nb.getBoundingClientRect(); if(a.top<b.top) nb.scrollTop-=b.top-a.top; else if(a.bottom>b.bottom) nb.scrollTop+=a.bottom-b.bottom; } }
+  if(location.hash!==lastHash){ window.scrollTo({top:0,left:0,behavior:'instant'}); lastHash=location.hash; }
 }
 function renderCore(){
   if(!window.IMM_BG&&location.hash!==lastHash) document.body.classList.remove('drawer-open');
@@ -10040,24 +10040,49 @@ const tunggu=setInterval(async()=>{
 /* Render ulang di halaman yang sama (data tersegarkan, kirim pesan, dll.) tidak memutar ulang animasi masuk.
    Animasi yang berulang terus (lonceng, titik notifikasi) tetap berjalan. Animasi masuk hanya saat pindah halaman atau login. */
 (()=>{
-  let ult=0, tunda=false, lm;
-  ['pointerdown','touchstart','keydown','change','input'].forEach(e=>addEventListener(e,()=>{ ult=Date.now(); },true));
+  /* act = aksi terakhir (klik/kirim/Enter); ketikan atau fokus yang lebih baru berarti pengguna sedang mengisi */
+  let act=0, gulir=0, sentuh=false, tunda=false, lm;
+  const TXT='textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([type=range])';
+  const teks=e=>!!(e&&e.matches&&(e.matches(TXT)||e.isContentEditable));
+  const on=(n,f)=>addEventListener(n,f,{capture:true,passive:true});
+  on('click',e=>{ const t=e.target; if(!teks(t)&&!(t.closest&&t.closest('label'))) act=Date.now(); });
+  on('submit',()=>{ act=Date.now(); });
+  on('keydown',e=>{ if(e.key==='Enter'&&e.target.tagName==='INPUT') act=Date.now(); });
+  on('input',e=>{ e.target.__t=Date.now(); }); on('focusin',e=>{ e.target.__f=Date.now(); });
+  on('touchstart',()=>{ sentuh=true; }); ['touchend','touchcancel'].forEach(n=>on(n,e=>{ sentuh=e.touches.length>0; }));
+  on('scroll',()=>{ gulir=Date.now(); });
   const aman=()=>{
     const m=document.getElementById('modal'); if(m&&!m.hidden) return false;
     if(document.body.classList.contains('drawer-open')) return false;
-    const a=document.activeElement; if(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select')&&a.value) return false;
-    return true;
+    const a=document.activeElement; if(teks(a)&&Math.max(a.__t||0,a.__f||0)>act) return false;
+    if(sentuh||Date.now()-gulir<600) return false;
+    return !Array.from(document.querySelectorAll('#app textarea,#app input[type=text],#app input:not([type])')).some(f=>(f.__t||0)>act&&f.value!==f.defaultValue);
   };
+  const kunci=f=>{ const w=f.closest('form'); return [w&&w.dataset.form,w&&(w.dataset.id||w.dataset.k),f.id,f.name,f.dataset.id].join('|'); };
+  const SC='#app *';
+  /* simpan posisi gulir, isian, dan fokus sebelum DOM diganti */
+  const rekam=()=>{ const app=document.getElementById('app'), a=document.activeElement;
+    const sc=[]; app.querySelectorAll(SC).forEach((e,i)=>{ if((e.scrollTop||e.scrollLeft)&&e.id!=='chatScroll'&&!e.classList.contains('sb-scroll')) sc.push([i,e.tagName,e.className,e.scrollTop,e.scrollLeft]); });
+    const isi=[...app.querySelectorAll(TXT)].filter(f=>(f.__t||0)>act).map(f=>[kunci(f),f.value,f.__t]);
+    const fok=a&&app.contains(a)&&teks(a)?[kunci(a),a.selectionStart,a.selectionEnd,a.__t,a.__f]:null;
+    return {x:scrollX,y:scrollY,sc,isi,fok}; };
+  const pulih=r=>{ const app=document.getElementById('app'), all=app.querySelectorAll(SC), f=new Map([...app.querySelectorAll(TXT)].map(e=>[kunci(e),e]));
+    r.isi.forEach(([k,v,t])=>{ const e=f.get(k); if(e&&e.type!=='file'){ if(e.value!==v) e.value=v; e.__t=t; } });
+    if(r.fok){ const e=f.get(r.fok[0]); if(e&&e!==document.activeElement){ e.__t=r.fok[3]; e.focus({preventScroll:true}); e.__f=r.fok[4]; try{ e.setSelectionRange(r.fok[1],r.fok[2]); }catch(x){} } }
+    r.sc.forEach(([i,t,c,top,left])=>{ const e=all[i]; if(e&&e.tagName===t&&e.className===c){ e.scrollTop=top; e.scrollLeft=left; } });
+    if(scrollY!==r.y||scrollX!==r.x) scrollTo({top:r.y,left:r.x,behavior:'instant'}); };
   const asli=render;
   render=function(){
     const halamanSama=location.hash===lastHash&&!!ME&&lm===ME.id+ME.status;
-    const latar=halamanSama&&Date.now()-ult>800;
+    const latar=halamanSama&&Date.now()-act>800;
     if(latar){ if(!aman()){ tunda=true; return; } window.IMM_BG=true; } else window.IMM_BG=false;
+    const r=halamanSama?rekam():null;
     try{ return asli.apply(this,arguments); }
     finally{
       window.IMM_BG=false; lm=ME?ME.id+ME.status:'';
-      if(halamanSama){ const app=document.getElementById('app');
-        try{ document.getAnimations().forEach(a=>{ if(!(window.CSSAnimation&&a instanceof CSSAnimation)) return; const t=a.effect&&a.effect.target; if(!t||!app||!app.contains(t)) return;
+      if(r){ try{ pulih(r); }catch(e){ console.error(e); }
+        const app=document.getElementById('app');
+        try{ document.getAnimations().forEach(a=>{ if(!(window.CSSAnimation&&a instanceof CSSAnimation)) return; const t=a.effect&&a.effect.target; if(!t||!app.contains(t)) return;
           if(a.effect.getComputedTiming().iterations===Infinity) return; a.finish(); }); }catch(e){} }
     }
   };
@@ -10075,5 +10100,10 @@ const tunggu=setInterval(async()=>{
   },700);
 })();
 </script>
+<style id="imm-stabil">
+#modal,#modal *,#chatScroll,.sidebar .sb-scroll{overscroll-behavior:contain}
+@media(min-width:861px){@supports (height:100dvh){.chat{height:calc(100dvh - 170px)}}}
+@media (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{font-size:max(16px,1em)!important}}
+</style>
 </body>
 </html>
