@@ -1629,7 +1629,7 @@ MODALS.profil=()=>({t:'Profil akun',h:`
     <h3>Ganti kata sandi</h3>
     <label>Kata sandi lama<input name="lama" type="password" required autocomplete="current-password"></label>
     <label>Kata sandi baru (minimal 8)<input name="baru" type="password" minlength="8" required autocomplete="new-password"></label>
-    <button class="btn btn-w wide" type="submit">Simpan kata sandi</button>
+    <div class="cf-turnstile" data-sitekey="0x4AAAAAAGo6Znm0BLGIdkzM" data-theme="auto"></div><button class="btn btn-w wide" type="submit">Simpan kata sandi</button>
   </form>
   <button class="btn btn-g wide" data-act="logout" style="margin-top:12px">${ic('logout')}Keluar</button>`});
 MODALS.suara=()=>({t:'Pengaturan suara',h:`
@@ -2848,6 +2848,7 @@ function registerFormHtml(){
     <div class="grid2"><label>Bidang<select name="bidang" required>${BID_OPTS('')}</select></label>
     <label>Jabatan<select name="jabatan" required><option value="">Pilih jabatan…</option>${ROLE_OPTS('')}</select></label></div>
     <div class="grid2"><label>Kata sandi<input name="pw" type="password" minlength="8" required autocomplete="new-password"></label><label>Ulangi<input name="pw2" type="password" minlength="8" required autocomplete="new-password"></label></div>
+    <div class="cf-turnstile" data-sitekey="0x4AAAAAAGo6Znm0BLGIdkzM" data-theme="auto"></div>
     <button class="btn btn-w wide" type="submit">Daftar</button>
     <p class="fine" style="margin:0">Kata sandi minimal 8 karakter dengan huruf dan angka, disimpan terenkripsi (hash). Jabatan yang dipilih adalah pengajuan; hak akses diberikan setelah Sekretaris memverifikasi akun dan memberi kode.</p></form>`;
 }
@@ -6346,7 +6347,7 @@ const bootForm=()=>{
   <label>Jabatan<select name="jabatan" required><option value="sekum">${esc(ROLES.sekum)}</option><option value="sekre1">${esc(ROLES.sekre1)}</option></select></label>
   <label>Token aktivasi awal<input name="token" type="password" required autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"></label>
   <div class="grid2"><label>Kata sandi<input name="pw" type="password" minlength="8" required autocomplete="new-password"></label><label>Ulangi<input name="pw2" type="password" minlength="8" required autocomplete="new-password"></label></div>
-  <button class="btn btn-w wide" type="submit">Buat akun awal</button><p class="fine" style="margin:0">Token hanya berlaku sekali dan tidak pernah ditampilkan di website.</p></form>`; };
+  <div class="cf-turnstile" data-sitekey="0x4AAAAAAGo6Znm0BLGIdkzM" data-theme="auto"></div><button class="btn btn-w wide" type="submit">Buat akun awal</button><p class="fine" style="margin:0">Token hanya berlaku sekali dan tidak pernah ditampilkan di website.</p></form>`; };
 { const _rf=registerFormHtml; registerFormHtml=function(){ return needBoot()?bootForm():_rf.apply(this,arguments); }; }
 { const _vl=viewLanding; viewLanding=function(){ let h=_vl.apply(this,arguments);
   if(needBoot()) h=h.replace('<form data-form="login"','<div class="alert" style="margin-bottom:10px">Belum ada akun. Buka tab <b>Daftar</b> untuk membuat akun awal Sekretaris.</div><form data-form="login"');
@@ -9692,6 +9693,7 @@ if(!window.supabase){ FORM.login=FORM.register=FORM.bootReg=block('Layanan akun 
 const sb=window.supabase.createClient(URL_SB,KEY,{auth:{flowType:'pkce',storageKey:'immflow-uji-auth'}});
 const back=location.origin+location.pathname;
 const pesan=e=>{ const m=(e&&e.message)||'', c=(e&&e.code)||'', d=/after (\d+) second/i.exec(m);
+  if(/captcha/i.test(m)||c==='captcha_failed') return 'Verifikasi keamanan (Cloudflare) belum selesai atau gagal. Tunggu kotaknya menampilkan centang hijau, lalu coba lagi.';
   if(d) return `Permintaan untuk email ini baru saja dikirim. Cek Gmail (termasuk Spam), atau coba lagi ${d[1]} detik.`;
   if(c==='over_email_send_rate_limit'||/email rate limit/i.test(m)) return 'Kuota pengiriman email server sedang habis (berlaku untuk semua pendaftar). Coba lagi sekitar 1 jam, atau hubungi Sekretaris.';
   return /Invalid login/i.test(m)?'Email atau kata sandi salah.':/not confirmed/i.test(m)?'Email belum dikonfirmasi. Buka tautan di Gmail.':/rate limit/i.test(m)?'Server membatasi percobaan. Coba lagi beberapa menit.':/not authorized/i.test(m)?'Email bawaan Supabase hanya bisa mengirim ke anggota tim proyek.':/Database error/i.test(m)?'Pendaftaran ditolak server. Gunakan alamat Gmail.':'Gagal: '+(m||'periksa koneksi.'); };
@@ -9987,10 +9989,10 @@ ACT.pindahOk=d=>aksiJab('move_decide',{p_id:d.id,p_ok:d.ok==='1'},d.ok==='1'?'Pe
 FORM.hapusAkun=block('Hapus akun belum tersambung ke server. Tidak ada yang dihapus.');
 FORM.pw=async(fd,f)=>sekali(f,async()=>{ const lama=fd.get('lama')||'', baru=fd.get('baru')||'';
   if(baru.length<8||!/[A-Za-z]/.test(baru)||!/\d/.test(baru)) return err('Minimal 8 karakter, memuat huruf dan angka.');
-  const c=await sb.auth.signInWithPassword({email:ME.email,password:lama}); if(c.error) return err(/Invalid login/i.test(c.error.message)?'Kata sandi lama salah.':pesan(c.error));
+  const c=await sb.auth.signInWithPassword({email:ME.email,password:lama,options:{captchaToken:fd.get('cf-turnstile-response')||undefined}}); if(window.cfReset) cfReset(); if(c.error) return err(/Invalid login/i.test(c.error.message)?'Kata sandi lama salah.':pesan(c.error));
   const r=await sb.auth.updateUser({password:baru}); if(r.error) return err(pesan(r.error)); closeModal(); toast('Kata sandi diperbarui.'); });
-MODALS.lupaSandi=()=>({t:'Lupa kata sandi',h:'<form data-form="lupaEmail" class="stack"><label>Alamat Gmail<input name="email" type="email" required autocomplete="email"></label><button class="btn btn-w wide" type="submit">Kirim tautan reset</button></form>'});
-FORM.lupaEmail=(fd,f)=>sekali(f,async()=>{ const r=await sb.auth.resetPasswordForEmail(T(fd.get('email')).toLowerCase(),{redirectTo:back}); if(r.error) return err(pesan(r.error)); closeModal(); toast('Jika email terdaftar, tautan reset sudah dikirim. Buka di browser ini.'); });
+MODALS.lupaSandi=()=>({t:'Lupa kata sandi',h:'<form data-form="lupaEmail" class="stack"><label>Alamat Gmail<input name="email" type="email" required autocomplete="email"></label><div class=\"cf-turnstile\" data-sitekey=\"0x4AAAAAAGo6Znm0BLGIdkzM\" data-theme=\"auto\"></div><button class="btn btn-w wide" type="submit">Kirim tautan reset</button></form>'});
+FORM.lupaEmail=(fd,f)=>sekali(f,async()=>{ const r=await sb.auth.resetPasswordForEmail(T(fd.get('email')).toLowerCase(),{redirectTo:back,captchaToken:fd.get('cf-turnstile-response')||undefined}); if(window.cfReset) cfReset(); if(r.error) return err(pesan(r.error)); closeModal(); toast('Jika email terdaftar, tautan reset sudah dikirim. Buka di browser ini.'); });
 FORM.sandiBaru=async fd=>{ const p=fd.get('pw')||''; if(p.length<8||!/[A-Za-z]/.test(p)||!/\d/.test(p)) return err('Minimal 8 karakter, memuat huruf dan angka.'); if(p!==fd.get('pw2')) return err('Konfirmasi tidak sama.'); const r=await sb.auth.updateUser({password:p}); if(r.error) return err(pesan(r.error)); closeModal(); toast('Kata sandi diperbarui.'); };
 let pulih=false;
 sb.auth.onAuthStateChange(ev=>{ if(ev==='PASSWORD_RECOVERY') pulih=true; });
@@ -10035,12 +10037,12 @@ const tunggu=setInterval(async()=>{
 </script>
 <script>try{ if(sessionStorage.getItem('imm-splash')){ var sp=document.getElementById('splash'); if(sp){ sp.style.display='none'; } } else sessionStorage.setItem('imm-splash','1'); }catch(e){}</script>
 <script id="turnstile-render">
-(function(){ var ids=[];
-  window.cfReset=function(){ try{ ids.forEach(function(i){ turnstile.reset(i); }); }catch(e){} };
+(function(){ var w=[];
+  window.cfReset=function(){ w=w.filter(function(x){ if(x.el.isConnected) return true; try{ turnstile.remove(x.id); }catch(e){} return false; });
+    w.forEach(function(x){ try{ turnstile.reset(x.id); }catch(e){} }); };
   setInterval(function(){ if(!window.turnstile||!turnstile.render) return;
     document.querySelectorAll('.cf-turnstile').forEach(function(el){ if(el.getAttribute('data-cf-ok')) return; el.setAttribute('data-cf-ok','1');
-      try{ var id=turnstile.render(el,{sitekey:el.getAttribute('data-sitekey'),theme:el.getAttribute('data-theme')||'auto'}); ids.push(id); }catch(e){ el.removeAttribute('data-cf-ok'); } });
-    ids=ids.filter(function(i){ try{ return !!turnstile.getResponse!==undefined; }catch(e){ return false; } });
+      try{ w.push({el:el,id:turnstile.render(el,{sitekey:el.getAttribute('data-sitekey'),theme:el.getAttribute('data-theme')||'auto'})}); }catch(e){ el.removeAttribute('data-cf-ok'); } });
   },700);
 })();
 </script>
