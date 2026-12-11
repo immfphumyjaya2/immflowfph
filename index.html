@@ -9920,6 +9920,8 @@ setInterval(sinkronForum,1500);
 const bSnap=new Map(), bHapus=new Set(); let bOn=false, bSibuk=false;
 const bSig=()=>JSON.stringify(DB.berita.map(b=>b.id+(b.edited||'')+(b.unggulan?1:0)));
 async function muatBerita(){
+  /* jangan menimpa karya yang belum tersimpan ke server */
+  if(bHapus.size||DB.berita.some(b=>bSnap.has(b.id)?bSnap.get(b.id)!==JSON.stringify(b):bOn)) return false;
   const r=await sb.rpc('berita_data'); if(r.error||!Array.isArray(r.data)) return false;
   const lama=bSig(); DB.berita=r.data; bSnap.clear(); r.data.forEach(b=>bSnap.set(b.id,JSON.stringify(b))); bOn=true; return lama!==bSig();
 }
@@ -9931,20 +9933,20 @@ async function unggahGambar(b){
   return sb.storage.from('riuh-gambar').getPublicUrl(path).data.publicUrl;
 }
 async function sinkronBerita(){
-  if(bSibuk||!bOn||!ME||ME.status!=='aktif'||!riuhKelola(ME)) return; bSibuk=true;
+  if(bSibuk||!bOn||!ME||ME.status!=='aktif'||!riuhKelola(ME)) return; bSibuk=true; let tulis=false;
   try{
     for(const b of [...DB.berita]){ if(String(b.gambar||'').startsWith('data:')) b.gambar=await unggahGambar(b);
       const j=JSON.stringify(b); if(bSnap.get(b.id)===j) continue;
-      const x=await sb.rpc('berita_save',{p:b}); if(x.error) throw x.error;
+      const x=await sb.rpc('berita_save',{p:b}); if(x.error) throw x.error; tulis=true;
       const i=DB.berita.findIndex(y=>y.id===b.id); if(i>=0) DB.berita[i]=x.data; bSnap.set(b.id,JSON.stringify(x.data)); }
-    for(const id of [...bHapus]){ if(DB.berita.some(y=>y.id===id)) continue; const x=await sb.rpc('berita_delete',{p_id:id}); if(x.error) throw x.error; bHapus.delete(id); bSnap.delete(id); }
-    if(await muatBerita()) render();
+    for(const id of [...bHapus]){ if(DB.berita.some(y=>y.id===id)) continue; const x=await sb.rpc('berita_delete',{p_id:id}); if(x.error) throw x.error; tulis=true; bHapus.delete(id); bSnap.delete(id); }
+    if(tulis&&await muatBerita()) render();
   }catch(e){ if(e.code||e.message){ bHapus.clear(); err('Berita tidak tersimpan: '+(e.message||'periksa koneksi.')); if(await muatBerita()) render(); } }
   finally{ bSibuk=false; }
 }
 setInterval(sinkronBerita,2000);
 setInterval(async()=>{ if(document.hidden) return; const a=document.activeElement; if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value) return; if((await muatForum())|(await muatBerita())) render(); },20000);
-addEventListener('hashchange',async()=>{ if(/forum|bidang/.test(location.hash)&&await muatForum()) render(); if(/berita|riuh|^#?\/?$/.test(location.hash)&&await muatBerita()) render(); });
+addEventListener('hashchange',async()=>{ if(/forum|bidang/.test(location.hash)&&await muatForum()) render(); if(/berita|riuh|^#?\/?$/.test(location.hash)){ await sinkronBerita(); if(await muatBerita()) render(); } });
 const _eb=FORM.editBidang; FORM.editBidang=function(fd,f){ const g=fd.get('foto'); if(g&&g.size>0) return err('Foto bidang belum tersambung ke server. Simpan teks tanpa mengganti foto.'); return _eb.apply(this,arguments); };
 const hideQ=new Set();
 VIEWS.notif=()=>{
