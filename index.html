@@ -3274,7 +3274,7 @@ function pageRender(){
   if(REC) recStop(true);
   const deeper=depthOf(location.hash)>depthOf(lastHash), bar=$('#navbar');
   if(bar){ bar.classList.remove('run'); void bar.offsetWidth; bar.classList.add('run'); }
-  if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  if(document.startViewTransition&&!matchMedia('(pointer:coarse)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     const root=document.documentElement; root.classList.toggle('vt-deep',deeper); root.classList.toggle('vt-back',!deeper&&depthOf(location.hash)<depthOf(lastHash));
     try{ const t=document.startViewTransition(()=>{ render(); }); const cl=()=>root.classList.remove('vt-deep','vt-back'); t.ready.catch(()=>{}); t.updateCallbackDone.catch(()=>{}); t.finished.catch(()=>{}).finally(cl); return; }catch(e){}
   }
@@ -9709,7 +9709,7 @@ async function muat(id){
   const u=DB.users.find(x=>x.id===id);
   if(admin(u)){ const w=await sb.rpc('list_pending'); if(w.error) throw w.error;
     w.data.forEach(r=>{ const x=DB.users.find(y=>y.id===r.id); if(x&&x.reg.mem!=='ditolak'||x&&r.role_disetujui) x.reg={mem:r.role_disetujui?'disetujui':'menunggu',email:r.email_terkonfirmasi?'terkonfirmasi':'belum'}; }); }
-  if(u.status==='aktif'){ await sinkron(); await muatOrg(); await sinkronSesi(); await muatSesi(); await sinkronTN(); await muatTN(); await muatKas(); await muatJabatan(); await refreshDash(); await muatForum(); await muatBerita(); await sinkronChat(); await muatChat(true); const p=await sb.rpc('move_data');
+  if(u.status==='aktif'){ await sinkron(); await sinkronSesi(); await sinkronTN(); await Promise.all([muatOrg(),muatSesi(),muatTN(),muatKas(),muatJabatan(),muatForum(),muatBerita(),muatKmt()]); await refreshDash(); await sinkronChat(); await muatChat(true); const p=await sb.rpc('move_data');
     if(!p.error&&p.data) DB.pindah=p.data.map(x=>({id:x.id,userId:x.user_id,dari:x.dari,ke:x.ke,alasan:x.alasan,status:x.status,ts:Date.parse(x.ts)})); }
   return u;
 }
@@ -9945,8 +9945,30 @@ async function sinkronBerita(){
   finally{ bSibuk=false; }
 }
 setInterval(sinkronBerita,2000);
-setInterval(async()=>{ if(document.hidden) return; const a=document.activeElement; if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value) return; if((await muatForum())|(await muatBerita())) render(); },20000);
-addEventListener('hashchange',async()=>{ if(/forum|bidang/.test(location.hash)&&await muatForum()) render(); if(/berita|riuh|^#?\/?$/.test(location.hash)){ await sinkronBerita(); if(await muatBerita()) render(); } });
+/* Komentar Ruang Riuh: terbuka untuk pengunjung; moderasi oleh Sekretaris dan Medkom */
+const kSnap=new Map(); let kFlight=0;
+const kSig=()=>JSON.stringify(DB.komentar.map(c=>c.id+(c.st||'')+(c.ok?1:0)+(c.rep||[]).length));
+async function muatKmt(){
+  if(kFlight) return false; const r=await sb.rpc('kmt_data'); if(r.error||!Array.isArray(r.data)) return false;
+  const lama=kSig(); DB.komentar=r.data; kSnap.clear(); r.data.forEach(c=>kSnap.set(c.id,JSON.stringify(c))); return lama!==kSig();
+}
+const _kk=FORM.kmtKirim; FORM.kmtKirim=function(fd,f){ const n=DB.komentar.length; _kk.apply(this,arguments); if(DB.komentar.length<=n) return;
+  const c=DB.komentar[DB.komentar.length-1]; kFlight++;
+  const batal=m=>{ kFlight--; const i=DB.komentar.findIndex(y=>y.id===c.id); if(i>=0) DB.komentar.splice(i,1); render(); err(m); };
+  sb.rpc('kmt_post',{p:c}).then(x=>{ if(x.error) return batal(pesan(x.error)); kFlight--; const i=DB.komentar.findIndex(y=>y.id===c.id); if(i>=0) DB.komentar[i]=x.data; kSnap.set(c.id,JSON.stringify(x.data)); render(); },()=>batal('Koneksi gagal. Komentar belum terkirim.')); };
+const _kl=ACT.kmtLapor; ACT.kmtLapor=function(d){ _kl.apply(this,arguments); sb.rpc('kmt_report',{p_id:d.id,p_dev:String(typeof DEV!=='undefined'?DEV:'anon')}); };
+const _kd=ACT.kmtDel; ACT.kmtDel=function(d){ if(!ME) return toast('Hapus komentar hanya untuk moderator atau penulis yang login.','err'); return _kd.apply(this,arguments); };
+async function sinkronKmt(){
+  if(!ME||ME.status!=='aktif'||kFlight) return;
+  try{ for(const c of [...DB.komentar]){ const o=kSnap.get(c.id); if(!o||o===JSON.stringify(c)) continue; const a=JSON.parse(o);
+      if(c.st==='del'){ const x=await sb.rpc('kmt_del',{p_id:c.id}); if(x.error) throw x.error; }
+      else if(c.ok&&!a.ok){ const x=await sb.rpc('kmt_ok',{p_id:c.id}); if(x.error) throw x.error; }
+      kSnap.set(c.id,JSON.stringify(c)); }
+  }catch(e){ if(e.code){ err('Komentar tidak tersimpan: '+e.message); if(await muatKmt()) render(); } }
+}
+setInterval(sinkronKmt,2000);
+setInterval(async()=>{ if(document.hidden) return; const a=document.activeElement; if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value) return; if((await muatForum())|(await muatBerita())|(await muatKmt())) render(); },20000);
+addEventListener('hashchange',async()=>{ if(/forum|bidang/.test(location.hash)&&await muatForum()) render(); if(/berita|riuh|^#?\/?$/.test(location.hash)){ await sinkronBerita(); if((await muatBerita())|(await muatKmt())) render(); } });
 const _eb=FORM.editBidang; FORM.editBidang=function(fd,f){ const g=fd.get('foto'); if(g&&g.size>0) return err('Foto bidang belum tersambung ke server. Simpan teks tanpa mengganti foto.'); return _eb.apply(this,arguments); };
 const hideQ=new Set();
 VIEWS.notif=()=>{
@@ -9997,7 +10019,7 @@ async function daftar(fd,data){
 FORM.register=(fd,f)=>{ const bidang=T(fd.get('bidang')), roleReq=T(fd.get('jabatan')); const e=checkReg(T(fd.get('nama')),T(fd.get('email')).toLowerCase(),bidang,roleReq); if(e) return err(e); return sekali(f,()=>daftar(fd,{bidang:bidang==='PH'?'':bidang,roleReq})); };
 FORM.bootReg=(fd,f)=>sekali(f,()=>daftar(fd,{boot_token:T(fd.get('token')),boot_role:fd.get('jabatan')}));
 FORM.google=block('Masuk dengan Google belum tersedia.');
-const _out=ACT.logout; ACT.logout=function(){ sb.auth.signOut({scope:'local'}); DB.users=[]; AKUN=null; orgOn=attOn=tnOn=kasOn=chatOn=false; chatR.clear(); chatM.clear(); chatGagal.clear(); chatSejak=null; snap.clear(); hapus.clear(); sesiAda.clear(); sesiHapus.clear(); tg.clear(); tgHapus.clear(); nt.clear(); hideQ.clear(); fSnap.clear(); bSnap.clear(); bHapus.clear(); return _out.apply(this,arguments); };
+const _out=ACT.logout; ACT.logout=function(){ sb.auth.signOut({scope:'local'}); DB.users=[]; AKUN=null; orgOn=attOn=tnOn=kasOn=chatOn=false; chatR.clear(); chatM.clear(); chatGagal.clear(); chatSejak=null; snap.clear(); hapus.clear(); sesiAda.clear(); sesiHapus.clear(); tg.clear(); tgHapus.clear(); nt.clear(); hideQ.clear(); fSnap.clear(); bSnap.clear(); bHapus.clear(); kSnap.clear(); return _out.apply(this,arguments); };
 const _gate=viewGate; viewGate=function(){ if(!ME||ME.status!=='menunggu') return _gate.apply(this,arguments);
   if(ME.reg&&ME.reg.mem==='ditolak') return `<section class="glass card auth-sm gate"><h2>Pendaftaran ditolak</h2><p class="muted" style="margin:8px 0 14px">${esc(ME.reg.alasan||'')}</p><button class="btn btn-g wide" data-act="logout">Keluar</button></section>`;
   return `<section class="glass card auth-sm gate"><div class="logo" style="margin-bottom:14px">${ic('lock')}</div><h2>Verifikasi akun</h2><p class="muted" style="margin:8px 0 14px">Email <b>${esc(ME.email)}</b> sudah dikonfirmasi. Setelah Sekretaris menyetujui keanggotaanmu, masukkan kode 6 digit yang diberikan.</p><form data-form="verif" class="stack"><label>Kode verifikasi<input name="kode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label><button class="btn btn-w wide" type="submit">Verifikasi akun</button></form><button class="btn btn-g wide" data-act="logout" style="margin-top:12px">Keluar</button></section>`; };
@@ -10030,7 +10052,7 @@ const tunggu=setInterval(async()=>{
   const b=await sb.rpc('needs_bootstrap'); if(!b.error) DB.boot={done:!b.data};
   DB.users=[]; ME=null;
   const s=(await sb.auth.getSession()).data.session;
-  if(s) await masuk(s.user.id); else { await muatForum(); await muatBerita(); render(); }
+  if(s) await masuk(s.user.id); else { await muatForum(); await muatBerita(); await muatKmt(); render(); }
   if(pulih) openModal('Kata sandi baru','<form data-form="sandiBaru" class="stack"><label>Kata sandi baru<input name="pw" type="password" minlength="8" required autocomplete="new-password"></label><label>Ulangi<input name="pw2" type="password" minlength="8" required autocomplete="new-password"></label><button class="btn btn-w wide" type="submit">Simpan</button></form>');
 },200);
 })();
@@ -10056,6 +10078,7 @@ const tunggu=setInterval(async()=>{
     if(document.body.classList.contains('drawer-open')) return false;
     const a=document.activeElement; if(teks(a)&&Math.max(a.__t||0,a.__f||0)>act) return false;
     if(sentuh||Date.now()-gulir<600) return false;
+    if(document.getElementById('rrBody')) return false; /* editor Tulis Karya: jangan diganti pembaruan latar */
     return !Array.from(document.querySelectorAll('#app textarea,#app input[type=text],#app input:not([type])')).some(f=>(f.__t||0)>act&&f.value!==f.defaultValue);
   };
   const kunci=f=>{ const w=f.closest('form'); return [w&&w.dataset.form,w&&(w.dataset.id||w.dataset.k),f.id,f.name,f.dataset.id].join('|'); };
@@ -10103,6 +10126,7 @@ const tunggu=setInterval(async()=>{
 <style id="imm-stabil">
 #modal,#modal *,#chatScroll,.sidebar .sb-scroll{overscroll-behavior:contain}
 @media(min-width:861px){@supports (height:100dvh){.chat{height:calc(100dvh - 170px)}}}
+@media (pointer:coarse){.bubble{animation:none!important}}
 @media (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{font-size:max(16px,1em)!important}}
 </style>
 </body>
