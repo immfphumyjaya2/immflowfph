@@ -4697,6 +4697,7 @@ DB.riuhKiriman=DB.riuhKiriman||[];
 const ST={menunggu:'Menunggu Pemeriksaan',ditinjau:'Sedang Ditinjau',revisi:'Perlu Revisi',disetujui:'Disetujui',terbit:'Dipublikasikan',ditolak:'Ditolak'};
 const SP=['Mahasiswa','Pelajar','Kader IMM','Masyarakat umum','Kreator','Lainnya'];
 const RK={sent:null,cek:null,fail:0,lock:0,last:0,flt:'',kat:''};
+window.__rk={RK,SP,CATS,magicOk:(f,k)=>magicOk(f,k)};
 const stB=s=>`<span class="badge ${s==='terbit'||s==='disetujui'?'b-ok':s==='ditolak'||s==='revisi'?'b-pink':''}">${ST[s]}</span>`;
 const kodeBaru=()=>{ const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r=crypto.getRandomValues(new Uint8Array(6)); return 'RR-'+[...r].map(x=>a[x%a.length]).join(''); };
 const fl=f=>f?`<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer" download="${esc(f.name)}">${esc(f.name)}</a> <small>(${fsz(f.size)})</small>`:'-';
@@ -9709,7 +9710,7 @@ async function muat(id){
   const u=DB.users.find(x=>x.id===id);
   if(admin(u)){ const w=await sb.rpc('list_pending'); if(w.error) throw w.error;
     w.data.forEach(r=>{ const x=DB.users.find(y=>y.id===r.id); if(x&&x.reg.mem!=='ditolak'||x&&r.role_disetujui) x.reg={mem:r.role_disetujui?'disetujui':'menunggu',email:r.email_terkonfirmasi?'terkonfirmasi':'belum'}; }); }
-  if(u.status==='aktif'){ await sinkron(); await sinkronSesi(); await sinkronTN(); await Promise.all([muatOrg(),muatSesi(),muatTN(),muatKas(),muatJabatan(),muatForum(),muatBerita(),muatKmt()]); await refreshDash(); await sinkronChat(); await muatChat(true); const p=await sb.rpc('move_data');
+  if(u.status==='aktif'){ await sinkron(); await sinkronSesi(); await sinkronTN(); await Promise.all([muatOrg(),muatSesi(),muatTN(),muatKas(),muatJabatan(),muatForum(),muatBerita(),muatKmt(),muatKiriman(true)]); await refreshDash(); await sinkronChat(); await muatChat(true); const p=await sb.rpc('move_data');
     if(!p.error&&p.data) DB.pindah=p.data.map(x=>({id:x.id,userId:x.user_id,dari:x.dari,ke:x.ke,alasan:x.alasan,status:x.status,ts:Date.parse(x.ts)})); }
   return u;
 }
@@ -9935,7 +9936,7 @@ async function unggahGambar(b){
 async function sinkronBerita(){
   if(bSibuk||!bOn||!ME||ME.status!=='aktif'||!riuhKelola(ME)) return; bSibuk=true; let tulis=false;
   try{
-    for(const b of [...DB.berita]){ if(String(b.gambar||'').startsWith('data:')) b.gambar=await unggahGambar(b);
+    for(const b of [...DB.berita]){ if(String(b.gambar||'').startsWith('data:')||/\/storage\/v1\/object\/sign\//.test(String(b.gambar||''))) b.gambar=await unggahGambar(b);
       const j=JSON.stringify(b); if(bSnap.get(b.id)===j) continue;
       const x=await sb.rpc('berita_save',{p:b}); if(x.error) throw x.error; tulis=true;
       const i=DB.berita.findIndex(y=>y.id===b.id); if(i>=0) DB.berita[i]=x.data; bSnap.set(b.id,JSON.stringify(x.data)); }
@@ -9967,8 +9968,72 @@ async function sinkronKmt(){
   }catch(e){ if(e.code){ err('Komentar tidak tersimpan: '+e.message); if(await muatKmt()) render(); } }
 }
 setInterval(sinkronKmt,2000);
+/* Kirim Karya (publik) dan Kotak Redaksi: berkas di Storage privat 'kiriman', data di server */
+const {RK,SP,CATS,magicOk}=window.__rk||{}; const kirSnap=new Map(); let kirOn=false, kirSibuk=false, kirSign=0;
+const polos=s=>{ const c=JSON.parse(JSON.stringify(s)); [c.doc,...(c.lampiran||[]),...(c.versi||[])].forEach(f=>{ if(f) delete f.url; }); return c; };
+const uuid4=()=>{ if(crypto.randomUUID) return crypto.randomUUID(); const b=crypto.getRandomValues(new Uint8Array(16)); b[6]=(b[6]&15)|64; b[8]=(b[8]&63)|128; const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join(''); return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20); };
+const namaAman=n=>String(n).replace(/[^\w.\-]+/g,'_').slice(-100)||'berkas';
+async function unggahKiriman(f){ const path='masuk/'+uuid4()+'/'+namaAman(f.name);
+  const up=await sb.storage.from('kiriman').upload(path,f,{contentType:f.type||'application/octet-stream'}); if(up.error) throw up.error;
+  return {name:f.name,size:f.size,type:f.type||'',path}; }
+const tanpaDeskripsi=()=>{ };
+FORM.riuhKirim=(fd,f)=>sekali(f,async()=>{ if(!fd&&f) fd=new FormData(f); if(!fd) return;
+  if(T(fd.get('website'))){ RK.sent='RR-'+'XXXXXX'; render(); return; }
+  if(now()-RK.last<20000) return err('Tunggu sebentar sebelum mengirim lagi.');
+  const kat=CATS.find(c=>c.id===fd.get('kat')), judul=T(fd.get('judul')).slice(0,160), nama=T(fd.get('nama')).slice(0,80), email=T(fd.get('email')).slice(0,120), sp=T(fd.get('sp'));
+  if(!kat) return err('Pilih kategori publikasi.'); if(!judul||nama.length<2) return err('Judul dan nama wajib diisi.');
+  if(!/^\S+@\S+\.\S+$/.test(email)) return err('Email tidak valid.'); if(!SP.includes(sp)) return err('Pilih status pengirim.'); if(!fd.get('setuju')) return err('Centang pernyataan pengirim.');
+  const d=fd.get('doc'); if(!d||!d.size) return err('Unggah dokumen Word (.doc atau .docx) yang sudah diisi.');
+  if(!/\.docx?$/i.test(d.name)) return err('Dokumen harus berformat Word (.doc atau .docx).'); if(d.size>MAXF) return err('Ukuran dokumen melebihi batas unggahan.'); if(!(await magicOk(d,'doc'))) return err('Isi file bukan dokumen Word yang valid.');
+  const ls=fd.getAll('lampiran').filter(x=>x&&x.size>0); if(ls.length>10) return err('Lampiran maksimal 10 file.');
+  for(const x of ls){ if(!/\.(jpe?g|png|pdf)$/i.test(x.name)) return err('Lampiran "'+x.name+'" harus JPG, PNG, atau PDF.'); if(x.size>MAXF) return err('Ukuran "'+x.name+'" melebihi batas unggahan.'); if(!(await magicOk(x,'lamp'))) return err('Isi "'+x.name+'" tidak sesuai formatnya.'); }
+  toast('Mengunggah berkas…');
+  const doc=await unggahKiriman(d), lampiran=[]; for(const x of ls) lampiran.push(await unggahKiriman(x));
+  const r=await sb.rpc('kiriman_kirim',{p:{kat:kat.id,judul,nama,email,sp,instansi:T(fd.get('instansi')),wa:T(fd.get('wa')),medsos:T(fd.get('medsos')),deskripsi:T(fd.get('deskripsi')),doc,lampiran}});
+  if(r.error) return err(pesan(r.error)); RK.last=now(); RK.sent=r.data; RK.kat=''; render(); });
+const muatCek=async(kode,email)=>{ const r=await sb.rpc('kiriman_cek',{p_kode:kode,p_email:email}); if(r.error) throw r.error;
+  if(!r.data) return null; const s=Object.assign({doc:null,lampiran:[],riwayat:[]},r.data); const i=DB.riuhKiriman.findIndex(x=>x.id===s.id);
+  if(i<0) DB.riuhKiriman.unshift(s); else if(!kirSnap.has(s.id)) DB.riuhKiriman[i]=Object.assign(DB.riuhKiriman[i],s); return s; };
+FORM.riuhCek=(fd,f)=>sekali(f,async()=>{ if(!fd&&f) fd=new FormData(f); if(!fd) return; if(RK.lock>now()) return err('Terlalu banyak percobaan. Coba lagi sebentar.');
+  const k=T(fd.get('kode')).toUpperCase(), e=T(fd.get('email')).toLowerCase(); const x=await muatCek(k,e);
+  if(!x){ RK.fail++; if(RK.fail>=5){ RK.lock=now()+30000; RK.fail=0; } RK.cek=null; render(); return err('Kode atau email tidak cocok.'); }
+  RK.fail=0; RK.cek=x.id; RK.sent=null; render(); });
+FORM.riuhRevisi=(fd,f)=>sekali(f,async()=>{ if(!fd&&f) fd=new FormData(f); if(!fd) return; const s0=DB.riuhKiriman.find(x=>x.id===RK.cek); if(!s0||s0.status!=='revisi') return err('Kiriman tidak dapat direvisi.');
+  const d=fd.get('doc'), ls=fd.getAll('lampiran').filter(x=>x&&x.size>0), cat=T(fd.get('catatan')).slice(0,500);
+  if(d&&d.size>0){ if(!/\.docx?$/i.test(d.name)) return err('Dokumen harus berformat Word (.doc atau .docx).'); if(d.size>MAXF) return err('Ukuran dokumen melebihi batas unggahan.'); if(!(await magicOk(d,'doc'))) return err('Isi file bukan dokumen Word yang valid.'); }
+  if(ls.length>10) return err('Lampiran maksimal 10 file.');
+  for(const x of ls){ if(!/\.(jpe?g|png|pdf)$/i.test(x.name)) return err('Lampiran "'+x.name+'" harus JPG, PNG, atau PDF.'); if(x.size>MAXF) return err('Ukuran "'+x.name+'" melebihi batas unggahan.'); if(!(await magicOk(x,'lamp'))) return err('Isi "'+x.name+'" tidak sesuai formatnya.'); }
+  if(!(d&&d.size>0)&&!ls.length&&!cat) return err('Isi catatan atau unggah berkas revisi.');
+  const p={catatan:cat,lampiran:[]}; if(d&&d.size>0) p.doc=await unggahKiriman(d); for(const x of ls) p.lampiran.push(await unggahKiriman(x));
+  const r=await sb.rpc('kiriman_revisi',{p_kode:s0.kode,p_email:s0.email,p}); if(r.error) return err(pesan(r.error));
+  if(r.data!=='ok') return err(({tidak_bisa:'Kiriman tidak dapat direvisi.',berkas:'Berkas revisi tidak valid.',kosong:'Isi catatan atau unggah berkas revisi.'})[r.data]||'Gagal mengirim revisi.');
+  await muatCek(s0.kode,s0.email); const s1=DB.riuhKiriman.find(x=>x.id===s0.id); if(s1&&!kirSnap.has(s1.id)){ const x=await sb.rpc('kiriman_cek',{p_kode:s0.kode,p_email:s0.email}); if(x.data){ Object.assign(s1,x.data); } }
+  render(); toast('Revisi terkirim.'); });
+async function muatKiriman(paksa){
+  if(!ME||ME.status!=='aktif'||!riuhKelola(ME)) return false;
+  if(DB.riuhKiriman.some(s=>kirSnap.has(s.id)&&kirSnap.get(s.id)!==JSON.stringify(polos(s)))) return false;   /* jangan menimpa perubahan yang belum tersimpan */
+  const r=await sb.rpc('kiriman_data'); if(r.error||!Array.isArray(r.data)) return false;
+  const lama=JSON.stringify(DB.riuhKiriman.map(s=>s.id+s.status+(s.riwayat||[]).length));
+  const urls=new Map(); DB.riuhKiriman.forEach(s=>[s.doc,...(s.lampiran||[]),...(s.versi||[])].forEach(f=>{ if(f&&f.path&&f.url) urls.set(f.path,f.url); }));
+  const butuh=[]; r.data.forEach(s=>[s.doc,...(s.lampiran||[]),...(s.versi||[])].forEach(f=>{ if(f&&f.path){ if(urls.has(f.path)&&Date.now()-kirSign<1800000&&!paksa) f.url=urls.get(f.path); else butuh.push(f); } }));
+  if(butuh.length){ const u=await sb.storage.from('kiriman').createSignedUrls([...new Set(butuh.map(f=>f.path))],3600); const m=new Map((u.data||[]).map(x=>[x.path,x.signedUrl])); butuh.forEach(f=>{ f.url=m.get(f.path)||''; }); kirSign=Date.now(); }
+  DB.riuhKiriman=r.data; kirSnap.clear(); r.data.forEach(s=>kirSnap.set(s.id,JSON.stringify(polos(s)))); kirOn=true;
+  return lama!==JSON.stringify(DB.riuhKiriman.map(s=>s.id+s.status+(s.riwayat||[]).length));
+}
+async function sinkronKiriman(){
+  if(kirSibuk||!kirOn||!ME||ME.status!=='aktif'||!riuhKelola(ME)) return; kirSibuk=true;
+  try{ for(const s of [...DB.riuhKiriman]){ const k=kirSnap.get(s.id), j=JSON.stringify(polos(s)); if(!k||k===j) continue;
+      const x=await sb.rpc('kiriman_save',{p:polos(s)}); if(x.error) throw x.error;
+      const i=DB.riuhKiriman.findIndex(y=>y.id===s.id); if(i>=0){ const u=new Map(); [s.doc,...(s.lampiran||[]),...(s.versi||[])].forEach(f=>{ if(f&&f.path) u.set(f.path,f.url); });
+        const n=x.data; [n.doc,...(n.lampiran||[]),...(n.versi||[])].forEach(f=>{ if(f&&f.path) f.url=u.get(f.path)||''; }); DB.riuhKiriman[i]=n; }
+      kirSnap.set(s.id,JSON.stringify(polos(DB.riuhKiriman[i]))); }
+  }catch(e){ if(e.code){ err('Kiriman tidak tersimpan: '+e.message); kirSnap.clear(); await muatKiriman(true); render(); } }
+  finally{ kirSibuk=false; }
+}
+setInterval(sinkronKiriman,2000);
+setInterval(async()=>{ if(document.hidden||!/redaksi/.test(location.hash)) return; if(await muatKiriman()) render(); },20000);
 setInterval(async()=>{ if(document.hidden) return; const a=document.activeElement; if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value) return; if((await muatForum())|(await muatBerita())|(await muatKmt())) render(); },20000);
-addEventListener('hashchange',async()=>{ if(/forum|bidang/.test(location.hash)&&await muatForum()) render(); if(/berita|riuh|^#?\/?$/.test(location.hash)){ await sinkronBerita(); if((await muatBerita())|(await muatKmt())) render(); } });
+addEventListener('hashchange',async()=>{ if(/forum|bidang/.test(location.hash)&&await muatForum()) render(); if(/berita|riuh|^#?\/?$/.test(location.hash)){ await sinkronBerita(); if((await muatBerita())|(await muatKmt())) render(); } if(/redaksi/.test(location.hash)&&await muatKiriman(true)) render(); });
 const _eb=FORM.editBidang; FORM.editBidang=function(fd,f){ const g=fd.get('foto'); if(g&&g.size>0) return err('Foto bidang belum tersambung ke server. Simpan teks tanpa mengganti foto.'); return _eb.apply(this,arguments); };
 const hideQ=new Set();
 VIEWS.notif=()=>{
@@ -10019,7 +10084,7 @@ async function daftar(fd,data){
 FORM.register=(fd,f)=>{ const bidang=T(fd.get('bidang')), roleReq=T(fd.get('jabatan')); const e=checkReg(T(fd.get('nama')),T(fd.get('email')).toLowerCase(),bidang,roleReq); if(e) return err(e); return sekali(f,()=>daftar(fd,{bidang:bidang==='PH'?'':bidang,roleReq})); };
 FORM.bootReg=(fd,f)=>sekali(f,()=>daftar(fd,{boot_token:T(fd.get('token')),boot_role:fd.get('jabatan')}));
 FORM.google=block('Masuk dengan Google belum tersedia.');
-const _out=ACT.logout; ACT.logout=function(){ sb.auth.signOut({scope:'local'}); DB.users=[]; AKUN=null; orgOn=attOn=tnOn=kasOn=chatOn=false; chatR.clear(); chatM.clear(); chatGagal.clear(); chatSejak=null; snap.clear(); hapus.clear(); sesiAda.clear(); sesiHapus.clear(); tg.clear(); tgHapus.clear(); nt.clear(); hideQ.clear(); fSnap.clear(); bSnap.clear(); bHapus.clear(); kSnap.clear(); return _out.apply(this,arguments); };
+const _out=ACT.logout; ACT.logout=function(){ sb.auth.signOut({scope:'local'}); DB.users=[]; AKUN=null; orgOn=attOn=tnOn=kasOn=chatOn=false; chatR.clear(); chatM.clear(); chatGagal.clear(); chatSejak=null; snap.clear(); hapus.clear(); sesiAda.clear(); sesiHapus.clear(); tg.clear(); tgHapus.clear(); nt.clear(); hideQ.clear(); fSnap.clear(); bSnap.clear(); bHapus.clear(); kSnap.clear(); kirSnap.clear(); kirOn=false; return _out.apply(this,arguments); };
 const _gate=viewGate; viewGate=function(){ if(!ME||ME.status!=='menunggu') return _gate.apply(this,arguments);
   if(ME.reg&&ME.reg.mem==='ditolak') return `<section class="glass card auth-sm gate"><h2>Pendaftaran ditolak</h2><p class="muted" style="margin:8px 0 14px">${esc(ME.reg.alasan||'')}</p><button class="btn btn-g wide" data-act="logout">Keluar</button></section>`;
   return `<section class="glass card auth-sm gate"><div class="logo" style="margin-bottom:14px">${ic('lock')}</div><h2>Verifikasi akun</h2><p class="muted" style="margin:8px 0 14px">Email <b>${esc(ME.email)}</b> sudah dikonfirmasi. Setelah Sekretaris menyetujui keanggotaanmu, masukkan kode 6 digit yang diberikan.</p><form data-form="verif" class="stack"><label>Kode verifikasi<input name="kode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label><button class="btn btn-w wide" type="submit">Verifikasi akun</button></form><button class="btn btn-g wide" data-act="logout" style="margin-top:12px">Keluar</button></section>`; };
