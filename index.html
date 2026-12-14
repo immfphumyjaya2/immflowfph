@@ -10256,7 +10256,11 @@ FORM.regTolak=async(fd,f)=>{ const r=await sb.rpc('reject_member',{p_user:f.data
 FORM.pindah=fd=>aksiJab('move_request',{p_ke:T(fd.get('ke')),p_alasan:T(fd.get('alasan'))},'Pengajuan terkirim ke Sekretaris.');
 ACT.batal=d=>aksiJab('move_cancel',{p_id:d.id},'Pengajuan dibatalkan.');
 ACT.pindahOk=d=>aksiJab('move_decide',{p_id:d.id,p_ok:d.ok==='1'},d.ok==='1'?'Pengajuan disetujui.':'Pengajuan ditolak.');
-FORM.hapusAkun=block('Hapus akun belum tersambung ke server. Tidak ada yang dihapus.');
+FORM.hapusAkun=(fd,f)=>sekali(f,async()=>{ /* Tahap 25 */
+  const id=f.dataset.id, r=await sb.rpc('akun_hapus',{p_id:id,p_konfirmasi:String(fd.get('konfirmasi')||'').trim()});
+  if(r.error) return err(r.error.message);
+  const i=DB.users.findIndex(x=>x.id===id); if(i>=0) DB.users.splice(i,1);
+  DB.notif=(DB.notif||[]).filter(n=>n.to!=='user:'+id); closeModal(); render(); toast('Akun dihapus.'); });
 FORM.pw=async(fd,f)=>sekali(f,async()=>{ const lama=fd.get('lama')||'', baru=fd.get('baru')||'';
   if(baru.length<8||!/[A-Za-z]/.test(baru)||!/\d/.test(baru)) return err('Minimal 8 karakter, memuat huruf dan angka.');
   const c=await sb.auth.signInWithPassword({email:ME.email,password:lama,options:{captchaToken:fd.get('cf-turnstile-response')||undefined}}); if(window.cfReset) cfReset(); if(c.error) return err(/Invalid login/i.test(c.error.message)?'Kata sandi lama salah.':pesan(c.error));
