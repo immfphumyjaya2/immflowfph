@@ -10259,8 +10259,6 @@ const tunggu=setInterval(async()=>{
   if(s) await masuk(s.user.id); else { await muatForum(); await muatBerita(); await muatKmt(); await muatKol(); render(); }
   if(pulih) openModal('Kata sandi baru','<form data-form="sandiBaru" class="stack"><label>Kata sandi baru<input name="pw" type="password" minlength="8" required autocomplete="new-password"></label><label>Ulangi<input name="pw2" type="password" minlength="8" required autocomplete="new-password"></label><button class="btn btn-w wide" type="submit">Simpan</button></form>');
 },200);
-})();
-
 /* Tahap 23: izin pengelola Ruang Riuh + footer Ruang Riuh ke server (fungsi riuh_izin_*, riuh_footer_*) */
 let izSibuk=false, izAkun=null;
 async function muatIzin(){
@@ -10314,6 +10312,8 @@ async function muatFooter(){
   }catch(e){}finally{ ftSibuk=false; }
 }
 setTimeout(muatFooter,1500); setInterval(()=>{ if(!document.hidden) muatFooter(); },15000);
+})();
+
 </script>
 
 <script id="render-tenang">
