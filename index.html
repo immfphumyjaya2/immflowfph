@@ -10150,6 +10150,31 @@ async function sinkronSurat(){
   }catch(e){}finally{ suratSibuk=false; }
 }
 setInterval(sinkronSurat,5000);
+/* Tahap 22: kepanitiaan + presensi rapat ke server */
+const panSnap=new Map(); let panSibuk=false, panAkun=null, panSiap=false;
+async function sinkronPan(){
+  if(panSibuk||!ME||ME.status!=='aktif') return; panSibuk=true;
+  try{
+    if(panAkun!==ME.id){ panSnap.clear(); panAkun=ME.id; panSiap=false; }
+    if(panSiap) for(const p of [...DB.panitia]){
+      if(!isBPH(ME,p)) continue; const o=panSnap.get(p.id); let j=JSON.stringify(p); if(o&&o.j===j) continue;
+      try{ for(const g of p.dok||[]) if(lokal(g.src)) g.src=await unggahMedia(g.src); j=JSON.stringify(p);
+        const v=await sb.rpc('panitia_save',{p_data:JSON.parse(j,(k,x)=>typeof x==='string'&&lokal(x)?'':x),p_v:o?o.v:null}); if(v.error) throw v.error; panSnap.set(p.id,{j,v:v.data}); }
+      catch(e){ panSnap.set(p.id,{j:JSON.stringify(p),v:o?o.v:0}); err('Kepanitiaan tidak tersimpan: '+(e.message||'periksa koneksi.')); }
+    }
+    const r=await sb.rpc('panitia_data'); if(r.error) throw r.error;
+    const ids=new Set(), list=(r.data||[]).map(x=>{ ids.add(x.d.id); const l=DB.panitia.find(y=>y.id===x.d.id), o=panSnap.get(x.d.id);
+      if(l&&o&&isBPH(ME,l)&&JSON.stringify(l)!==o.j) return l; panSnap.set(x.d.id,{j:JSON.stringify(x.d),v:x.v}); return x.d; });
+    const baru=[...list,...DB.panitia.filter(y=>!ids.has(y.id))]; panSiap=true;
+    if(JSON.stringify(baru)!==JSON.stringify(DB.panitia)){ DB.panitia=baru; persist(); const f=document.activeElement;
+      if(route().page==='panitia'&&$('#modal').hidden&&!(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) render(); }
+  }catch(e){}finally{ panSibuk=false; }
+}
+setInterval(sinkronPan,5000);
+FORM.panHadir=async(fd,f)=>{ const r=await sb.rpc('panitia_hadir',{p_id:f.dataset.p,p_rapat:f.dataset.id,p_kode:String(fd.get('kode')||'')}); if(r.error) return err(r.error.message); toast('Presensi rapat tercatat.'); await sinkronPan(); render(); };
+const kirimIzin=FORM.panIzin;
+FORM.panIzin=async(fd,f)=>{ await kirimIzin(fd,f); const p=DB.panitia.find(x=>x.id===f.dataset.p), i=p&&(p.izin||[]).filter(x=>x.userId===ME.id&&x.rapatId===f.dataset.r).pop(); if(!i) return;
+  const r=await sb.rpc('panitia_izin',{p_id:p.id,p_izin:JSON.parse(JSON.stringify(i),(k,x)=>typeof x==='string'&&lokal(x)?'':x)}); if(r.error) err('Izin belum terkirim: '+r.error.message); };
 const bukaLamp=ACT.saLamp;
 ACT.saLamp=async d=>{ const S=window.IMMSurat, rec=(S.SURAT[d.k]||[]).find(x=>x.id===d.id), l=rec&&rec.lamp;
   if(l&&l.p&&l.d==='data:,'){ const r=await sb.storage.from('surat').download(l.p); if(r.error) return err('Lampiran tidak bisa diunduh.');
