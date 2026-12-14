@@ -6863,7 +6863,7 @@ function arsipkan(nama){ const t0=now(); let n=0;
   save(); return n; }
 function lihat(nama){ AV=nama?String(nama):null; }
 function hitung(nama){ const o={}; for(const k of KEYS) o[k]=SURAT[k].filter(r=>!r.del&&r.arsip===nama).length; return o; }
-window.IMMSurat={commit,SURAT,adm,arsipkan,lihat,hitung};
+window.IMMSurat={commit,SURAT,adm,arsipkan,lihat,hitung,merge,save,refresh};
 })();
 </script>
 
@@ -10128,6 +10128,33 @@ async function sinkronKas(){
   finally{ ktSibuk=false; }
 }
 setInterval(sinkronKas,2000);
+/* Tahap 21: surat ke server; lampiran di bucket privat 'surat', diunduh saat dibuka */
+const suratSnap=new Map(), suratGagal=new Set(); let suratSibuk=false, suratAkun=null;
+async function sinkronSurat(){
+  const S=window.IMMSurat; if(!S||suratSibuk||!ME||ME.status!=='aktif') return; suratSibuk=true;
+  try{
+    if(suratAkun!==ME.id){ suratSnap.clear(); suratGagal.clear(); suratAkun=ME.id; }
+    const r=await sb.rpc('surat_data'); if(r.error) throw r.error;
+    const inc={masuk:[],keluar:[],req:[]}; for(const x of r.data||[]){ inc[x.k].push(x.d); suratSnap.set(x.k+'/'+x.d.id,x.d.upd); }
+    let ch=S.merge(inc);
+    for(const k of Object.keys(inc)) for(const rec of S.SURAT[k]){
+      const key=k+'/'+rec.id, lama=suratSnap.get(key); if(lama>=rec.upd) continue;
+      if(!S.adm()&&!(k==='req'&&rec.by===ME.id&&lama===undefined&&rec.status==='Menunggu')) continue;
+      try{
+        const l=rec.lamp;
+        if(l&&!l.p&&l.d!=='data:,'){ const blob=await (await fetch(l.d)).blob(), path=AKUN+'/'+uuid4(); const up=await sb.storage.from('surat').upload(path,blob,{contentType:blob.type}); if(up.error) throw up.error; l.p=path; ch=true; }
+        const v=await sb.rpc('surat_save',{p_k:k,p_id:rec.id,p_data:l?{...rec,lamp:{...l,d:'data:,'}}:rec}); if(v.error) throw v.error; suratSnap.set(key,rec.upd); suratGagal.delete(key);
+      }catch(e){ if(!suratGagal.has(key)){ suratGagal.add(key); err('Surat belum terkirim: '+(e.message||'periksa koneksi.')); } }
+    }
+    if(ch){ await S.save(); S.refresh(); }
+  }catch(e){}finally{ suratSibuk=false; }
+}
+setInterval(sinkronSurat,5000);
+const bukaLamp=ACT.saLamp;
+ACT.saLamp=async d=>{ const S=window.IMMSurat, rec=(S.SURAT[d.k]||[]).find(x=>x.id===d.id), l=rec&&rec.lamp;
+  if(l&&l.p&&l.d==='data:,'){ const r=await sb.storage.from('surat').download(l.p); if(r.error) return err('Lampiran tidak bisa diunduh.');
+    l.d=await new Promise(ok=>{ const f=new FileReader(); f.onload=()=>ok(f.result); f.readAsDataURL(r.data); }); }
+  return bukaLamp(d); };
 const KUMPUL={tidak_berhak:'Tugas ini tidak ditujukan kepada Anda.',lewat:'Batas waktu sudah lewat.',teks:'Isi jawaban (maksimal 50.000 karakter).',dinilai:'Tugas sudah dinilai.'};
 FORM.kumpul=(fd,f)=>sekali(f,async()=>{ const file=fd.get('file'); if(file&&file.size>0) return err('Lampiran berkas belum tersambung ke server. Kirim jawaban teks dahulu.');
   const r=await sb.rpc('task_submit',{p_id:f.dataset.id,p_teks:T(fd.get('teks'))}); if(r.error) return err(pesan(r.error)); if(r.data!=='ok') return err(KUMPUL[r.data]||'Gagal.'); await muatTN(); closeModal(); render(); toast('Jawaban terkirim.'); });
