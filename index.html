@@ -10154,6 +10154,21 @@ async function sinkronSurat(){
   }catch(e){}finally{ suratSibuk=false; }
 }
 setInterval(sinkronSurat,5000);
+/* Tahap 24: pengajuan nilai tugas ke server (pj_*) */
+let pjSibuk=false;
+async function muatPj(){
+  if(pjSibuk||!ME||ME.status!=='aktif') return; pjSibuk=true;
+  try{ const r=await sb.rpc('pj_data');
+    if(!r.error&&Array.isArray(r.data)&&JSON.stringify(r.data)!==JSON.stringify(DB.pengajuan)){ DB.pengajuan=r.data; const f=document.activeElement;
+      if($('#modal').hidden&&!(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) render(); }
+  }catch(e){}finally{ pjSibuk=false; }
+}
+setInterval(muatPj,6000);
+async function pjKirim(fn,arg,ok){ const r=await sb.rpc(fn,arg); if(r.error) return err(r.error.message); toast(r.data==='diproses'?'Pengajuan ini sudah diproses.':ok); await muatPj(); render(); }
+const pjCat=id=>{ const i=document.querySelector('input[data-cat="'+id+'"]'); return i?i.value:''; };
+ACT.ajukanNilai=d=>pjKirim('pj_ajukan',{p_tugas:d.t},'Pengajuan dikirim.');
+ACT.pjV=d=>pjKirim('pj_validasi',{p_id:d.id,p_ok:d.ok==='1',p_cat:pjCat(d.id)},d.ok==='1'?'Pengajuan divalidasi.':'Pengajuan ditolak.');
+ACT.pjS=d=>pjKirim('pj_setuju',{p_id:d.id,p_ok:d.ok==='1',p_cat:pjCat(d.id)},d.ok==='1'?'Pengajuan disetujui.':'Pengajuan ditolak.');
 /* Tahap 22: kepanitiaan + presensi rapat ke server */
 const panSnap=new Map(); let panSibuk=false, panAkun=null, panSiap=false;
 async function sinkronPan(){
