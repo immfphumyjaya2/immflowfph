@@ -10157,7 +10157,7 @@ async function sinkronPan(){
   try{
     if(panAkun!==ME.id){ panSnap.clear(); panAkun=ME.id; panSiap=false; }
     if(panSiap) for(const p of [...DB.panitia]){
-      if(!isBPH(ME,p)) continue; const o=panSnap.get(p.id); let j=JSON.stringify(p); if(o&&o.j===j) continue;
+      const o=panSnap.get(p.id); if(!isBPH(ME,p)&&!(p.owner===ME.id&&!o)) continue; /* pembuat boleh mengirim ruang baru walau bukan BPH */ let j=JSON.stringify(p); if(o&&o.j===j) continue;
       try{ for(const g of p.dok||[]) if(lokal(g.src)) g.src=await unggahMedia(g.src); j=JSON.stringify(p);
         const v=await sb.rpc('panitia_save',{p_data:JSON.parse(j,(k,x)=>typeof x==='string'&&lokal(x)?'':x),p_v:o?o.v:null}); if(v.error) throw v.error; panSnap.set(p.id,{j,v:v.data}); }
       catch(e){ panSnap.set(p.id,{j:JSON.stringify(p),v:o?o.v:0}); err('Kepanitiaan tidak tersimpan: '+(e.message||'periksa koneksi.')); }
