@@ -8363,6 +8363,7 @@ ACT.ftReset=()=>{ if(!canFt(ME)) return deny('batal'); askConfirm('Batalkan semu
 ACT.ftDefault=()=>{ if(!canFt(ME)) return deny('kembalikan bawaan'); askConfirm('Kembalikan isi footer ke data bawaan? Isi sekarang di formulir akan diganti, dan baru tersimpan setelah Anda menekan Simpan Perubahan.',()=>{ const b=DEF(); b.upd=STORE.upd; b.oleh=STORE.oleh; FT.draft=b; markDirty(); render(); }); };
 FORM.footerSave=async(fd,f)=>{ if(!canFt(ME)) return deny('simpan');
   const r=validate(readForm(f)); if(r.err) return toast(r.err,'err');
+  if(window.RIUH_SRV){ const e=await window.RIUH_SRV.footerSimpan(r.ok); if(e) return toast('Footer belum tersimpan di server: '+e,'err'); }
   const ok=await persist(r.ok); if(!ok) return toast('Footer gagal disimpan: penyimpanan browser tidak tersedia.','err');
   STORE=norm(r.ok); FT.draft=clone(STORE); FT.dirty=false;
   try{ window.secLog('footer_riuh_simpan','Footer Ruang Riuh diperbarui'); }catch(e){}
@@ -8378,6 +8379,9 @@ VIEWS.berita=function(p){ p=p||'';
   return h+ftHtml(STORE,{admin:canFt(ME)}); };
 /* footer selalu di paling bawah konten, setelah komentar dan bagian lain yang disisipkan skrip lain */
 { const _r=render; render=function(){ const x=_r.apply(this,arguments); try{ const f=$('#rrFooter'); if(f&&f.parentNode&&f.parentNode.lastElementChild!==f) f.parentNode.appendChild(f); const r=route(); if(r.page==='berita'&&r.param==='footer'){ const sb=$('#shareBtn'); if(sb&&sb.parentNode) sb.parentNode.remove(); const kb=$('#kolabBox'); if(kb) kb.remove(); } if(FT.open) updatePreview(); }catch(e){} return x; }; }
+/* Tahap 23: pintu sinkron server (dipakai skrip supabase-akun-t1) */
+window.RIUH_FOOT={baca:()=>STORE, sibuk:()=>!!(FT.open&&FT.dirty),
+  terap:o=>{ const n=norm(o); if(JSON.stringify(n)===JSON.stringify(STORE)) return false; STORE=n; try{ persist(n); }catch(e){} if(!(FT.open&&FT.dirty)) FT.draft=clone(STORE); return true; }};
 })();
 </script>
 
@@ -10256,6 +10260,60 @@ const tunggu=setInterval(async()=>{
   if(pulih) openModal('Kata sandi baru','<form data-form="sandiBaru" class="stack"><label>Kata sandi baru<input name="pw" type="password" minlength="8" required autocomplete="new-password"></label><label>Ulangi<input name="pw2" type="password" minlength="8" required autocomplete="new-password"></label><button class="btn btn-w wide" type="submit">Simpan</button></form>');
 },200);
 })();
+
+/* Tahap 23: izin pengelola Ruang Riuh + footer Ruang Riuh ke server (fungsi riuh_izin_*, riuh_footer_*) */
+let izSibuk=false, izAkun=null;
+async function muatIzin(){
+  if(izSibuk||!ME||ME.status!=='aktif') return false; izSibuk=true;
+  try{
+    if(izAkun!==ME.id){ IZIN_SYS=true; try{ DB.riuhIzin=[]; }finally{ IZIN_SYS=false; } izAkun=ME.id; }
+    const r=await sb.rpc('riuh_izin_data'); if(r.error||!Array.isArray(r.data)) return false;
+    const lama=JSON.stringify(DB.riuhIzin), baru=JSON.stringify(r.data);
+    IZIN_SYS=true; try{ DB.riuhIzin=r.data; }finally{ IZIN_SYS=false; }
+    return lama!==JSON.stringify(DB.riuhIzin);
+  }catch(e){ return false; }finally{ izSibuk=false; }
+}
+const izStatus=id=>{ const t=izinTerakhir(id); return t?t.status:'belum'; };
+FORM.izinAjukan=(fd,f)=>sekali(f,async()=>{
+  if(!izinPemohon(ME)) return toast('Hanya anggota RPK aktif yang dapat mengajukan izin.','err');
+  await muatIzin(); const st=izStatus(ME.id);
+  if(st==='menunggu') return toast('Permintaan Anda masih menunggu persetujuan.','info');
+  if(st==='disetujui') return toast('Anda sudah memiliki izin.','info');
+  const alasan=String(fd.get('alasan')||'').trim().slice(0,300);
+  const r=await sb.rpc('riuh_izin_ajukan',{p_id:uid(),p_alasan:alasan}); if(r.error) return err(pesan(r.error));
+  await muatIzin();
+  DB.users.filter(isRPKHead).forEach(h=>notify('user:'+h.id,`Izin Ruang Riuh: ${ME.nama} mengajukan izin mengelola Ruang Riuh. Buka Izin Akses untuk menyetujui atau menolak.`));
+  notify('user:'+ME.id,'Izin Ruang Riuh: permintaan Anda sudah terkirim dan menunggu persetujuan Kabid RPK.');
+  render(); toast('Permintaan terkirim ke Kabid RPK.'); });
+async function izinUbahSrv(id,st,pesanUser,toastOk){
+  if(!izinPenyetuju()) return toast('Hanya Kabid RPK yang berwenang mengubah izin.','err');
+  const r0=(DB.riuhIzin||[]).find(x=>x.id===id), u=r0&&DB.users.find(x=>x.id===r0.userId);
+  if(!r0||izinTerakhir(r0.userId)!==r0) return toast('Permintaan tidak ditemukan.','err');
+  const r=await sb.rpc('riuh_izin_ubah',{p_id:id,p_status:st});
+  if(r.error){ await muatIzin(); render(); return err(pesan(r.error)); }
+  await muatIzin(); if(u){ u.riuhAkses=(st==='disetujui'); notify('user:'+u.id,pesanUser); }
+  render(); toast(toastOk); }
+ACT.izinSetuju=d=>izinUbahSrv(d.id,'disetujui','Izin Ruang Riuh: Kabid RPK menyetujui permintaan Anda. Anda kini dapat mengunggah, memeriksa, mengedit, merevisi, dan menerbitkan konten Ruang Riuh.','Izin disetujui dan langsung berlaku.');
+ACT.izinTolak=d=>askConfirm('Tolak permintaan izin ini?',()=>izinUbahSrv(d.id,'ditolak','Izin Ruang Riuh: Kabid RPK menolak permintaan izin pengelolaan Anda. Anda tetap dapat membaca Ruang Riuh dan boleh mengajukan lagi.','Permintaan ditolak.'));
+ACT.izinCabut=d=>askConfirm('Cabut izin akses anggota ini? Hak pengelolaannya langsung hilang.',()=>izinUbahSrv(d.id,'dicabut','Izin Ruang Riuh: Kabid RPK mencabut izin pengelolaan Anda. Anda kembali hanya dapat membaca Ruang Riuh.','Izin dicabut dan langsung berlaku.'));
+setInterval(async()=>{ if(!ME||document.hidden) return; if(await muatIzin()){ const f=document.activeElement; if(route().page==='berita'&&$('#modal').hidden&&!(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) render(); } },8000);
+
+let ftSibuk=false, ftDorong=false;
+const bolehFooter=u=>!!u&&u.status==='aktif'&&(u.role==='sekum'||u.role==='sekre1'||((u.role==='kabid'||u.role==='sekbid')&&u.bidang==='Medkom'));
+window.RIUH_SRV={ footerSimpan:async o=>{ const r=await sb.rpc('riuh_footer_set',{p_data:o}); return r.error?pesan(r.error):''; } };
+async function muatFooter(){
+  if(ftSibuk||!window.RIUH_FOOT) return; ftSibuk=true;
+  try{
+    const r=await sb.rpc('riuh_footer_get'); if(r.error) return;
+    if(r.data&&typeof r.data==='object'){
+      if(window.RIUH_FOOT.sibuk()) return;
+      if(window.RIUH_FOOT.terap(r.data)){ const f=document.activeElement; if(route().page==='berita'&&$('#modal').hidden&&!(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) render(); }
+    }else if(!ftDorong&&bolehFooter(ME)&&(window.RIUH_FOOT.baca().upd||0)>0){
+      ftDorong=true; const e=await window.RIUH_SRV.footerSimpan(window.RIUH_FOOT.baca()); if(e) ftDorong=false;
+    }
+  }catch(e){}finally{ ftSibuk=false; }
+}
+setTimeout(muatFooter,1500); setInterval(()=>{ if(!document.hidden) muatFooter(); },15000);
 </script>
 
 <script id="render-tenang">
