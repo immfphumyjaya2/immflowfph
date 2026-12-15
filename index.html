@@ -981,7 +981,7 @@ const demiNotif=(n,u)=>{ const t=String(n.to), x=String(n.text||'');
   return (t==='user:'+u.id&&/^Akun Anda kini berstatus demisioner/.test(x))||(t==='all'&&/^(Ruang Riuh|Berita baru)\b/.test(x)); };
 const notifFor=u=>!u?[]:DB.notif.filter(n=>{ const t=String(n.to);
   if(u.status==='demisioner') return demiNotif(n,u);
-  return t==='all'||t==='user:'+u.id||(t==='admin'&&isAdmin(u))||(t==='pimpinan'&&isPimpinan(u))||(t.indexOf('bidang:')===0&&u.bidang===t.slice(7))||(t.indexOf('lead:')===0&&isLead(u,t.slice(5))); });
+  return t==='all'||t==='user:'+u.id||(t==='admin'&&isAdmin(u))||(t==='pimpinan'&&isPimpinan(u))||(t.indexOf('bidang:')===0&&u.bidang===t.slice(7))||(t.indexOf('lead:')===0&&isLead(u,t.slice(5)))||(t.indexOf('kader:')===0&&KADER.indexOf(t.slice(6))>=0&&KADER.indexOf(u.kader)>=KADER.indexOf(t.slice(6))); });
 const unreadCount=u=>notifFor(u).filter(n=>!n.readBy.includes(u.id)).length;
 function notify(to,text){ DB.notif.unshift({id:uid(),to,text,ts:now(),readBy:[]}); }
 function memberStats(u){
@@ -2021,7 +2021,7 @@ FORM.sesi=(fd)=>{
   if(!deadline||deadline<=now()) return toast('Batas waktu harus di masa depan.','err');
   let kode; do{ kode=Array.from({length:6},()=>KODE_CHARS[Math.floor(Math.random()*KODE_CHARS.length)]).join(''); }while(DB.sesi.some(s=>s.kode===kode));
   {const kk=DB.kegiatan.find(x=>x.id===fd.get('kegiatanId')&&x.bidang===bidang); const ns={id:uid(),judul,bidang,kategori,kode,deadline,owner:ME.id,hadir:[],tamu:[],dibuat:now(),kegiatanId:kk?kk.id:null}; DB.sesi.push(ns); if(kk&&!kk.sesiId) kk.sesiId=ns.id;}
-  notify('all',`Presensi dibuka: ${judul}`);
+  notify(KADER.includes(kategori)?'kader:'+kategori:'all',`Presensi dibuka: ${judul}`);
   closeModal(); render(); toast(`Sesi dibuat. Kode: ${kode}`);
 };
 FORM.proker=(fd)=>{
@@ -2030,7 +2030,7 @@ FORM.proker=(fd)=>{
   if(!judul||!mulai||!selesai) return toast('Lengkapi judul dan tanggal.','err');
   if(selesai<mulai) return toast('Tanggal selesai tidak boleh sebelum tanggal mulai.','err');
   DB.proker.push({id:uid(),judul,bidang,mulai,selesai,status:fd.get('status')||'Rencana',deskripsi:T(fd.get('deskripsi'))});
-  notify('all',`Program kerja baru: ${judul} (${bidang})`);
+  notify('bidang:'+bidang,`Program kerja baru: ${judul} (${bidang})`);
   closeModal(); render(); toast('Program kerja disimpan.');
 };
 FORM.kegiatan=(fd)=>{
@@ -2044,7 +2044,7 @@ FORM.kegiatan=(fd)=>{
     DB.sesi.push(s); k.sesiId=s.id;
   }
   DB.kegiatan.push(k);
-  notify('all',`Kegiatan baru: ${judul} · ${fmt(ts)}`);
+  { const kt=fd.has('auto')?(fd.get('kategori')||'Umum'):'Umum'; notify(KADER.includes(kt)?'kader:'+kt:'all',`Kegiatan baru: ${judul} · ${fmt(ts)}`); }
   closeModal(); render(); toast('Kegiatan disimpan dan terhubung dengan presensi.');
 };
 FORM.tugas=(fd)=>{
@@ -2053,7 +2053,7 @@ FORM.tugas=(fd)=>{
   if(!deadline||deadline<=now()) return toast('Batas waktu harus di masa depan.','err');
   DB.tugas.push({id:uid(),judul,bidang,deskripsi:T(fd.get('deskripsi')),deadline,owner:ME.id,kumpul:[],kegiatanId:fd.get('kegiatanId')||null,pj:fd.getAll('pj').filter(id=>DB.users.some(x=>x.id===id&&x.status==='aktif')),status:'Belum dikerjakan'});
   fd.getAll('pj').forEach(id=>{ if(DB.users.some(x=>x.id===id&&x.status==='aktif')) notify('user:'+id,`Anda ditunjuk sebagai penanggung jawab tugas: ${judul}`); });
-  notify('bidang:'+bidang,`Tugas baru: ${judul} · batas ${fmt(deadline)}`);
+  /* notifikasi tugas dikirim oleh pembungkus FORM.tugas sesuai cakupan penerima */
   closeModal(); render(); toast('Tugas dibuat.');
 };
 FORM.kumpul=(fd,form)=>{
@@ -2540,7 +2540,7 @@ FORM.kegEdit=(fd,f)=>{
   const oldTs=k.ts, oldJ=k.judul;
   k.judul=judul; k.ts=ts; k.tempat=T(fd.get('tempat')); k.deskripsi=T(fd.get('deskripsi'));
   DB.sesi.filter(s=>s.kegiatanId===k.id).forEach(s=>{ if(s.judul===oldJ) s.judul=judul; if(s.deadline===oldTs+6*3600000) s.deadline=ts+6*3600000; });
-  notify('all',`Kegiatan diperbarui: ${judul} · ${fmt(ts)}`);
+  if(judul!==oldJ||ts!==oldTs) notify('bidang:'+k.bidang,`Kegiatan diperbarui: ${judul} · ${fmt(ts)}`);
   closeModal(); render(); toast('Kegiatan diperbarui dan kalender mengikuti.');
 };
 { const _del=ACT.del;
@@ -3809,7 +3809,7 @@ window.penFilter=q=>document.querySelectorAll('#penList label').forEach(l=>l.sty
   const _ft=FORM.tugas; FORM.tugas=(fd,f)=>{ const m=fd.get('pen')||'all', ids=fd.getAll('pnr').filter(id=>DB.users.some(x=>x.id===id&&x.status==='aktif'));
     if(m==='pilih'&&!ids.length) return toast('Pilih minimal satu penerima tugas.','err'); const n=DB.tugas.length; _ft(fd,f);
     if(DB.tugas.length>n){ const t=DB.tugas[DB.tugas.length-1]; t.penerima=m==='pilih'?ids:m==='bidang'?'bidang':'all'; t.prog={};
-      if(m==='all') notify('all',`Tugas baru dari bidang ${t.bidang} untuk seluruh anggota: ${t.judul}`); else if(m==='pilih') ids.forEach(id=>notify('user:'+id,`Anda menerima tugas dari bidang ${t.bidang}: ${t.judul}`)); render(); } };
+      if(m==='all') notify('all',`Tugas baru dari bidang ${t.bidang} untuk seluruh anggota: ${t.judul}`); else if(m==='pilih') ids.filter(id=>!(t.pj||[]).includes(id)).forEach(id=>notify('user:'+id,`Anda menerima tugas dari bidang ${t.bidang}: ${t.judul}`)); else notify('bidang:'+t.bidang,`Tugas baru: ${t.judul} · batas ${fmt(t.deadline)}`); render(); } };
   const _fk=FORM.kumpul; FORM.kumpul=(fd,f)=>{ const t=DB.tugas.find(x=>x.id===f.dataset.id); if(t&&!isRecip(ME,t)) return toast('Tugas ini tidak ditujukan kepada Anda.','err'); return _fk(fd,f); };}
 ACT.tugasProg=d=>{ const t=DB.tugas.find(x=>x.id===d.id); if(!t||!isRecip(ME,t)||t.deadline<=now()||(t.kumpul||[]).some(k=>k.userId===ME.id)) return; t.prog=t.prog||{}; t.prog[ME.id]=!t.prog[ME.id]; render(); toast(t.prog[ME.id]?'Ditandai sedang dikerjakan.':'Status dikembalikan.'); };
 {const _dt=dashTugas; dashTugas=function(u){ const o=DB.tugas; DB.tugas=o.map(t=>{ const x=t.penerima; if(x===undefined||x===null||x==='all'||(Array.isArray(x)&&x.includes(u.id))) return (t.pj||[]).includes(u.id)?t:{...t,pj:[...(t.pj||[]),u.id]}; if(Array.isArray(x)&&!(t.pj||[]).includes(u.id)&&!canManageBidang(u,t.bidang)) return {...t,pj:['_']}; return t; }); try{return _dt(u);}finally{DB.tugas=o;} };}
