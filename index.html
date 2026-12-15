@@ -9999,6 +9999,14 @@ setInterval(()=>{ if(!ME||ME.status!=='aktif'||document.hidden) return; muatChat
     }catch(e){} finally{ sibuk=false; }
   }
   setInterval(sinkronStatus,4000); }
+/* Tahap 31: kanal (daftar dan ikuti) lewat server; pengaturan grup oleh admin dan hapus pesan oleh admin disimpan server lewat chat_room_save / chat_msg_save */
+{ let KAN=[], kanMuat=false; const q=s=>document.querySelector(s);
+  async function muatKanal(){ if(kanMuat||!AKUN) return; kanMuat=true;
+    try{ const r=await sb.rpc('kanal_daftar'); if(r.error||!Array.isArray(r.data)) return;
+      if(JSON.stringify(r.data)!==JSON.stringify(KAN)){ KAN=r.data; if(q('#kanDir')){ const o=MODALS.cfx_dir(); openModal(o.t,o.h); } } }catch(e){} finally{ kanMuat=false; } }
+  MODALS.cfx_dir=()=>{ muatKanal(); return {t:'Kanal',h:`<i id="kanDir"></i><div class="list">${KAN.map(r=>`<div class="item"><div class="grow"><b>${esc(r.name)}</b><small>${esc(r.desc||'')} · ${r.n} pengikut</small></div><button class="btn ${r.ikut?'btn-g':'btn-w'} sm" data-act="cfxFollow" data-id="${esc(r.id)}">${r.ikut?'Berhenti':'Ikuti'}</button></div>`).join('')||'<p class="muted">Belum ada kanal.</p>'}</div><button class="btn btn-g wide" style="margin-top:10px" data-m="cfx_kanal">Buat kanal baru</button>`}; };
+  const _f=ACT.cfxFollow; ACT.cfxFollow=function(d){ if(!chatOn) return _f.apply(this,arguments); const k=KAN.find(x=>x.id===d.id); if(!k||!ME||ME.status!=='aktif') return; const ikut=!k.ikut;
+    sb.rpc('kanal_ikuti',{p_id:d.id,p_ikut:ikut}).then(x=>{ if(x.error) return err(pesan(x.error)); k.ikut=ikut; k.n+=ikut?1:-1; chatMuat=false; muatChat(true); closeModal(); },()=>err('Koneksi gagal. Coba lagi.')); }; }
 /* Forum diskusi: dibaca publik, topik oleh Kabid/Sekbid, tanggapan oleh siapa pun */
 const fSnap=new Map(); let fSibuk=false;
 const fSig=()=>JSON.stringify([DB.fTopik.map(t=>t.id+(t.kunci?1:0)+(t.st||'')),DB.fBalas.map(r=>r.id+(r.st||''))]);
