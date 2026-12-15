@@ -1413,7 +1413,7 @@ VIEWS.tugas=()=>{
       <form data-form="kumpul" data-id="${t.id}" class="stack" style="margin-top:10px">
         <label><span>Jawaban teks <span class="count"><span>${sub?.teks?.length||0}</span>/${MAX_TEXT}</span></span>
           <textarea name="teks" maxlength="${MAX_TEXT}" rows="4"></textarea></label>
-        <label>File (maks. 1 GB)<input type="file" name="file"></label>
+        <label>File (maks. 20 MB)<input type="file" name="file"></label>
         <button class="btn btn-b" type="submit">Kumpulkan tugas</button>
       </form>`;
     } else if(mine&&!open&&!sub){
@@ -3810,7 +3810,7 @@ VIEWS.tugas=()=>{ const u=ME, items=DB.tugas.slice().sort((a,b)=>a.deadline-b.de
     act+=`<div class="row start" style="margin-top:8px"><span class="badge">${got}/${R.length} sudah mengumpulkan</span><span class="badge">${R.length-got} belum</span><span class="badge b-ok">${ok} sudah dinilai</span><button class="btn btn-b sm" data-m="tugasRekap" data-id="${t.id}">Rekap & penilaian</button></div>`; }
   if(rec&&sub) act+=`<div class="glass card" style="padding:10px;margin-top:10px"><b>Status Anda: ${esc(my)}</b><small style="display:block">Dikumpulkan ${fmt(sub.ts)}</small>${sub.nilai!=null?`<p style="margin:6px 0 0">Nilai: <b>${sub.nilai}</b></p><p class="isi" style="margin:4px 0 0">Evaluasi: ${esc(sub.catatan||'Tidak ada catatan.')}</p>`:'<small>Menunggu penilaian.</small>'}${sub.file?`<button class="pill" style="margin-top:6px" data-act="dlfile" data-t="${t.id}" data-u="${ME.id}">Unduh file saya: ${esc(sub.file.name)}</button>`:''}</div>`;
   if(rec&&open&&!(sub&&sub.nilai!=null)) act+=`${sub?'<p class="muted" style="margin-top:8px">Anda bisa mengirim ulang jawaban sebelum batas waktu dan sebelum dinilai.</p>':`<button class="btn btn-g sm" style="margin-top:8px" data-act="tugasProg" data-id="${t.id}">${(t.prog||{})[u.id]?'Batalkan status sedang dikerjakan':'Tandai sedang dikerjakan'}</button>`}
-    <form data-form="kumpul" data-id="${t.id}" class="stack" style="margin-top:10px"><label><span>Jawaban teks <span class="count"><span>${sub?.teks?.length||0}</span>/${MAX_TEXT}</span></span><textarea name="teks" maxlength="${MAX_TEXT}" rows="4">${esc(sub?sub.teks||'':'')}</textarea></label><label>File (maks. 1 GB)<input type="file" name="file"></label><button class="btn btn-b" type="submit">${sub?'Kirim ulang jawaban':'Kumpulkan tugas'}</button></form>`;
+    <form data-form="kumpul" data-id="${t.id}" class="stack" style="margin-top:10px"><label><span>Jawaban teks <span class="count"><span>${sub?.teks?.length||0}</span>/${MAX_TEXT}</span></span><textarea name="teks" maxlength="${MAX_TEXT}" rows="4">${esc(sub?sub.teks||'':'')}</textarea></label><label>File (maks. 20 MB)<input type="file" name="file"></label><button class="btn btn-b" type="submit">${sub?'Kirim ulang jawaban':'Kumpulkan tugas'}</button></form>`;
   else if(rec&&!open&&!sub) act+='<p class="muted" style="margin-top:8px">Batas waktu sudah lewat. Tugas tidak dikumpulkan.</p>';
   return `<article class="glass card"><div class="row"><div class="row start"><span class="badge b-blue">${esc(t.bidang)}</span><span class="badge ${open?'b-ok':''}">${open?'Terbuka':'Lewat batas'}</span>${rec?`<span class="badge b-pink">Untuk Anda · ${esc(my)}</span>`:''}</div>${grade?`<button class="icon-btn sm" data-act="del" data-k="tugas" data-id="${t.id}" aria-label="Hapus tugas">${ic('trash')}</button>`:''}</div>
   <h3 style="margin:12px 0 6px">${esc(t.judul)}</h3><small>Bidang pemberi: ${esc(t.bidang)} · Dibuat oleh ${esc(nameOf(t.owner))}</small><small style="display:block">Penerima: ${esc(penText(t))}</small><small style="display:block">Tenggat ${fmt(t.deadline)}</small>${tugasMeta(t)}<p class="isi" style="margin:10px 0">${esc(t.deskripsi)}</p>${rec||grade?act:'<p class="muted">Tugas ini tidak ditujukan kepada Anda.</p>'}</article>`; }).join('');
@@ -10312,9 +10312,21 @@ ACT.saLamp=async d=>{ const S=window.IMMSurat, rec=(S.SURAT[d.k]||[]).find(x=>x.
   if(l&&l.p&&l.d==='data:,'){ const r=await sb.storage.from('surat').download(l.p); if(r.error) return err('Lampiran tidak bisa diunduh.');
     l.d=await new Promise(ok=>{ const f=new FileReader(); f.onload=()=>ok(f.result); f.readAsDataURL(r.data); }); }
   return bukaLamp(d); };
-const KUMPUL={tidak_berhak:'Tugas ini tidak ditujukan kepada Anda.',lewat:'Batas waktu sudah lewat.',teks:'Isi jawaban (maksimal 50.000 karakter).',dinilai:'Tugas sudah dinilai.'};
-FORM.kumpul=(fd,f)=>sekali(f,async()=>{ const file=fd.get('file'); if(file&&file.size>0) return err('Lampiran berkas belum tersambung ke server. Kirim jawaban teks dahulu.');
-  const r=await sb.rpc('task_submit',{p_id:f.dataset.id,p_teks:T(fd.get('teks'))}); if(r.error) return err(pesan(r.error)); if(r.data!=='ok') return err(KUMPUL[r.data]||'Gagal.'); await muatTN(); closeModal(); render(); toast('Jawaban terkirim.'); });
+const KUMPUL={tidak_berhak:'Tugas ini tidak ditujukan kepada Anda.',lewat:'Batas waktu sudah lewat.',teks:'Isi jawaban (maksimal 50.000 karakter) atau lampirkan berkas.',berkas:'Lampiran tidak valid. Pilih berkas lagi lalu kirim.',dinilai:'Tugas sudah dinilai.'};
+FORM.kumpul=(fd,f)=>sekali(f,async()=>{ const file=fd.get('file'), id=f.dataset.id; let pf=null;
+  if(file&&file.size>0){ if(file.size>20971520) return err('Ukuran lampiran maksimal 20 MB.');
+    const ext=((/\.([a-z0-9]{1,6})$/i.exec(file.name||'')||[])[1]||'bin').toLowerCase(), path=ME.id+'/'+id+'/'+uuid4()+'.'+ext;
+    const up=await sb.storage.from('tugas').upload(path,file,{contentType:file.type||'application/octet-stream'}); if(up.error) return err('Lampiran tidak terunggah: '+pesanUnggah(up.error));
+    pf={path,name:String(file.name||'berkas').slice(0,200),type:file.type||''}; }
+  const t=DB.tugas.find(x=>x.id===id), lama=t&&(t.kumpul||[]).find(k=>k.userId===ME.id), lp=lama&&lama.file&&lama.file.path;
+  const r=await sb.rpc('task_submit',{p_id:id,p_teks:T(fd.get('teks')),p_file:pf});
+  if(r.error||r.data!=='ok'){ if(pf) sb.storage.from('tugas').remove([pf.path]); return r.error?err(pesan(r.error)):err(KUMPUL[r.data]||'Gagal.'); }
+  if(lp&&(!pf||lp!==pf.path)) sb.storage.from('tugas').remove([lp]);
+  await muatTN(); closeModal(); render(); toast('Jawaban terkirim.'); });
+/* unduh lampiran jawaban tugas dari Storage (bucket tugas) */
+{ const _dl=ACT.dlfile; ACT.dlfile=async d=>{ const t=DB.tugas.find(x=>x.id===d.t), k=t&&(t.kumpul||[]).find(x=>x.userId===d.u); if(!k||!k.file||!k.file.path) return _dl(d);
+    if(!(canManageBidang(ME,t.bidang)||(d.u===ME.id&&k.userId===ME.id))) return;
+    const r=await sb.storage.from('tugas').download(k.file.path); if(r.error||!r.data) return err('Berkas tidak bisa diunduh.'); download(k.file.name,r.data); }; }
 /* penyegaran berkala (belum Realtime): hanya bila tidak sedang mengisi */
 setInterval(async()=>{ if(!ME||ME.status!=='aktif'||document.hidden||arsip()) return;
   const a=document.activeElement; if((a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||document.querySelector('form [type=file]')) return;
