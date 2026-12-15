@@ -9970,6 +9970,35 @@ setInterval(async()=>{ if(!ME||ME.status!=='aktif'||document.hidden||!chatOn) re
 setInterval(sinkronChat,1200);
 setInterval(()=>{ if(!ME||ME.status!=='aktif'||document.hidden) return; muatChat(); },/chat/.test(location.hash)?5000:5000);
 (function(){ try{ sb.channel('chat-msgs').on('postgres_changes',{event:'*',schema:'public',table:'chat_msgs'},()=>muatChat()).subscribe(); }catch(e){} })();
+/* Tahap 30: status/story chat di server (status_data, status_save, status_seen, status_del; bucket chat-status) */
+{ const dilihat=new Set(), coba=new Map(), urlS=new Map(); let sibuk=false;
+  async function sinkronStatus(){
+    if(sibuk||!AKUN||!ME||ME.status!=='aktif'||document.hidden) return; sibuk=true;
+    try{ const c=C(), sig=()=>c.st.map(s=>s.id+(s.seen||[]).length+(s.url?1:0)+(s.gone?1:0)).join(), lama=sig();
+      for(const s of c.st.filter(s=>s.by===ME.id&&!s.srv&&!s.gone&&Date.now()-s.ts<600000).slice(0,2)){
+        try{ if(s.type!=='text'&&!s.path){ if(!s.blob) continue;
+            const ext=String(s.blob.type||'').split('/')[1]||'bin', path=ME.id+'/'+uuid4()+'.'+ext.split(';')[0].replace(/[^a-z0-9]/gi,'').slice(0,5);
+            const up=await sb.storage.from('chat-status').upload(path,s.blob,{contentType:String(s.blob.type).split(';')[0]}); if(up.error) throw up.error; s.path=path; }
+          const aud=DB.users.filter(u=>u.status==='aktif'&&u.id!==ME.id&&stOk(s,u)).map(u=>u.id);
+          const x=await sb.rpc('status_save',{p:{id:s.id,type:s.type,text:s.text,bg:s.bg,path:s.path,aud}});
+          if(x.error&&!/sudah ada/.test(x.error.message)) throw x.error;
+          s.srv=true; if(x.data) s.ts=x.data.ts;
+        }catch(e){ const n=(coba.get(s.id)||0)+1; coba.set(s.id,n); if(n>=4){ c.st=c.st.filter(y=>y!==s); err('Status tidak terkirim: '+pesanUnggah(e)); } }
+      }
+      for(const s of c.st.filter(s=>s.by===ME.id&&s.gone&&s.srv)){ const x=await sb.rpc('status_del',{p_id:s.id}); if(x.error) continue; if(s.path) await sb.storage.from('chat-status').remove([s.path]); c.st=c.st.filter(y=>y!==s); }
+      for(const s of c.st.filter(s=>s.by!==ME.id&&s.srv&&!dilihat.has(s.id)&&(s.seen||[]).some(v=>v.id===ME.id))){ const x=await sb.rpc('status_seen',{p_id:s.id}); if(!x.error) dilihat.add(s.id); }
+      const r=await sb.rpc('status_data'); if(r.error||!r.data||!Array.isArray(r.data.st)) return;
+      const ada=new Set(r.data.st.map(x=>x.id));
+      c.st=c.st.filter(s=>ada.has(s.id)||(s.by===ME.id&&!s.srv&&!s.gone&&Date.now()-s.ts<600000));
+      r.data.st.forEach(x=>{ x.srv=true; const s=c.st.find(y=>y.id===x.id); if(!s) return c.st.push(x);
+        if(x.by!==ME.id&&!(x.seen||[]).length) x.seen=(s.seen||[]).filter(v=>v.id===ME.id); Object.assign(s,x); });
+      const t=Date.now(), perlu=c.st.filter(s=>s.path&&!s.blob&&!(urlS.has(s.path)&&t-urlS.get(s.path).ts<3000000)).map(s=>s.path);
+      if(perlu.length){ const u=await sb.storage.from('chat-status').createSignedUrls(perlu,3600); (u.data||[]).forEach(z=>{ if(z.signedUrl) urlS.set(z.path,{url:z.signedUrl,ts:t}); }); }
+      c.st.forEach(s=>{ const e=s.path&&!s.blob&&urlS.get(s.path); if(e) s.url=e.url; });
+      if(lama!==sig()) segarChat();
+    }catch(e){} finally{ sibuk=false; }
+  }
+  setInterval(sinkronStatus,4000); }
 /* Forum diskusi: dibaca publik, topik oleh Kabid/Sekbid, tanggapan oleh siapa pun */
 const fSnap=new Map(); let fSibuk=false;
 const fSig=()=>JSON.stringify([DB.fTopik.map(t=>t.id+(t.kunci?1:0)+(t.st||'')),DB.fBalas.map(r=>r.id+(r.st||''))]);
