@@ -10044,6 +10044,15 @@ setInterval(()=>{ if(!ME||ME.status!=='aktif'||document.hidden) return; muatChat
   MODALS.cfx_dir=()=>{ muatKanal(); return {t:'Kanal',h:`<i id="kanDir"></i><div class="list">${KAN.map(r=>`<div class="item"><div class="grow"><b>${esc(r.name)}</b><small>${esc(r.desc||'')} · ${r.n} pengikut</small></div><button class="btn ${r.ikut?'btn-g':'btn-w'} sm" data-act="cfxFollow" data-id="${esc(r.id)}">${r.ikut?'Berhenti':'Ikuti'}</button></div>`).join('')||'<p class="muted">Belum ada kanal.</p>'}</div><button class="btn btn-g wide" style="margin-top:10px" data-m="cfx_kanal">Buat kanal baru</button>`}; };
   const _f=ACT.cfxFollow; ACT.cfxFollow=function(d){ if(!chatOn) return _f.apply(this,arguments); const k=KAN.find(x=>x.id===d.id); if(!k||!ME||ME.status!=='aktif') return; const ikut=!k.ikut;
     sb.rpc('kanal_ikuti',{p_id:d.id,p_ikut:ikut}).then(x=>{ if(x.error) return err(pesan(x.error)); k.ikut=ikut; k.n+=ikut?1:-1; chatMuat=false; muatChat(true); closeModal(); },()=>err('Koneksi gagal. Coba lagi.')); }; }
+/* Tahap 37: Client ID Google Sheets di server (app_docs, kunci gClientId): Bendahara menulis, semua anggota aktif membaca */
+{ const OKC=s=>/\.apps\.googleusercontent\.com$/.test(s||'');
+  async function simpanCid(id){ if(!ME||!AKUN||!OKC(id)) return; try{ await sb.from('app_docs').upsert({key:'gClientId',data:{id},updated_by:ME.id}); }catch(e){} }
+  async function muatCid(){ if(!AKUN||!ME||ME.status!=='aktif'||document.hidden) return;
+    try{ const r=await sb.from('app_docs').select('data').eq('key','gClientId').maybeSingle(); if(r.error) return; const id=r.data&&r.data.data&&r.data.data.id;
+      if(OKC(id)){ DB.gClientId=id; if(DB.kas) DB.kas.gClientId=id; }
+      else if(ME.role==='bendum'&&OKC(DB.gClientId||(DB.kas&&DB.kas.gClientId))) simpanCid(DB.gClientId||DB.kas.gClientId); }catch(e){} }
+  ['kasGs','expGs'].forEach(k=>{ const o=FORM[k]; if(!o) return; FORM[k]=function(fd){ const c=T(fd.get('cid')); if(OKC(c)) simpanCid(c); return o.apply(this,arguments); }; });
+  setTimeout(muatCid,3000); setInterval(muatCid,60000); }
 /* Forum diskusi: dibaca publik, topik oleh Kabid/Sekbid, tanggapan oleh siapa pun */
 const fSnap=new Map(); let fSibuk=false;
 const fSig=()=>JSON.stringify([DB.fTopik.map(t=>t.id+(t.kunci?1:0)+(t.st||'')),DB.fBalas.map(r=>r.id+(r.st||''))]);
