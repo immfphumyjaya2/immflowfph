@@ -10412,8 +10412,15 @@ ACT.regSetuju=ACT.regKodeBaru=ACT.newCode=async d=>{
   const role=u.roleApproved||u.roleReq||'anggota';
   const r=await sb.rpc('approve_member',{p_user:u.id,p_role:role}); if(r.error) return err(r.error.message);
   u.reg.mem='disetujui'; render();
-  openModal('Kode verifikasi · '+esc(u.nama),`<p class="muted">Disetujui sebagai ${esc(ROLES[role])}. Berikan kode ini hanya kepada ${esc(u.email)}.</p><div class="kode-big">${esc(r.data)}</div><button class="btn btn-g wide" data-act="copyKode" data-c="${esc(r.data)}">Salin kode</button>`);
+  const kode=String(r.data), isi=`Assalamu’alaikum ${u.nama},\n\nKode verifikasi akun IMMFlow FPH kamu: ${kode}\nKode hanya bisa dipakai satu kali. Jangan bagikan kode ini ke siapa pun.\n\nSalam,\n${ROLES[ME.role]||'Sekretaris'} IMM FPH`;
+  const gm='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(u.email)+'&su='+encodeURIComponent('Kode verifikasi IMMFlow FPH')+'&body='+encodeURIComponent(isi);
+  const mt='mailto:'+encodeURIComponent(u.email).replace(/%40/g,'@')+'?subject='+encodeURIComponent('Kode verifikasi IMMFlow FPH')+'&body='+encodeURIComponent(isi);
+  openModal('Kode verifikasi · '+esc(u.nama),`<p class="muted" style="line-height:1.6">Disetujui sebagai ${esc(ROLES[role])}. Kode ditampilkan sekali di sini. Kirim hanya kepada ${esc(u.email)}.</p><div class="kode-big">${esc(kode)}</div><div class="stack"><button class="btn btn-w wide" data-act="regGmail" data-id="${esc(u.id)}" data-u="${esc(gm)}">Kirim lewat Gmail</button><button class="btn btn-g wide" data-act="regGmail" data-id="${esc(u.id)}" data-u="${esc(mt)}">Buka aplikasi email lain</button><button class="btn btn-g wide" data-act="copyKode" data-c="${esc(kode)}">Salin kode</button></div><p class="fine">Pesan siap kirim terbuka di akun email Anda sendiri; tidak ada kata sandi yang disimpan di IMMFlow. Kode lama tidak dapat ditampilkan lagi: bila hilang, pakai Buat kode baru dan kirim.</p>`);
 };
+ACT.regGmail=d=>{ if(!admin(ME)) return err('Hanya Sekretaris yang berwenang.'); const u=DB.users.find(x=>x.id===d.id), l=String(d.u||'');
+  if(!u||!(l.startsWith('https://mail.google.com/mail/?')||l.startsWith('mailto:'))) return;
+  if(l.startsWith('mailto:')) location.href=l; else window.open(l,'_blank','noopener,noreferrer');
+  try{ if(u.reg) u.reg.email='kode_dikirim'; }catch(e){} toast('Pesan email dibuka. Tekan Kirim di aplikasi email Anda.'); };
 FORM.regTolak=async(fd,f)=>{ const r=await sb.rpc('reject_member',{p_user:f.dataset.id,p_alasan:T(fd.get('alasan'))}); if(r.error) return err(r.error.message); closeModal(); await segarkan(); toast('Pendaftaran ditolak.'); };
 FORM.pindah=fd=>aksiJab('move_request',{p_ke:T(fd.get('ke')),p_alasan:T(fd.get('alasan'))},'Pengajuan terkirim ke Sekretaris.');
 ACT.batal=d=>aksiJab('move_cancel',{p_id:d.id},'Pengajuan dibatalkan.');
