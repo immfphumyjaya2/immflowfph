@@ -2722,9 +2722,10 @@ VIEWS.keuangan=()=>{
 };
 ACT.ksTahun=(d,el)=>{KS.tahun=+el.value; const m=KS.bulan.slice(5); KS.bulan=KS.tahun+'-'+m; render();};
 ACT.ksBulan=(d,el)=>{KS.bulan=el.value; render();};
-ACT.ksToggle=d=>{
+ACT.ksToggle=async d=>{
   if(!needBendum()) return;
   const u=DB.users.find(x=>x.id===d.u&&x.status==='aktif'); if(!u||!/^\d{4}-\d{2}$/.test(d.ym)) return;
+  if(window.IMM_KAS_SERVER){ const r=await window.IMM_KAS_SERVER.bayar(u.id,d.ym,DB.kas.iuran,`Iuran kas ${bulanLbl(d.ym)} · ${u.nama}`); if(r.error) return toast(r.error,'err'); render(); return toast(r.data==='lunas'?`${u.nama} lunas ${bulanLbl(d.ym)}.`:r.data==='batal'?'Pembayaran dibatalkan.':'Pembayaran ini berasal dari konfirmasi anggota dan tidak dapat diubah di sini.',r.data==='konfirmasi'?'err':undefined); }
   const b=DB.kas.bayar[u.id]||(DB.kas.bayar[u.id]={}), p=b[d.ym];
   if(p){ DB.kas.tx=DB.kas.tx.filter(t=>t.id!==p.txId); delete b[d.ym]; toast('Pembayaran dibatalkan.'); }
   else { const tx={id:uid(),tipe:'masuk',jumlah:DB.kas.iuran,tgl:now(),ket:`Iuran kas ${bulanLbl(d.ym)} · ${u.nama}`,kat:'Iuran kas',auto:true,by:ME.id,payUser:u.id}; DB.kas.tx.push(tx); b[d.ym]={ts:now(),txId:tx.id}; toast(`${u.nama} lunas ${bulanLbl(d.ym)}.`); }
@@ -2735,6 +2736,7 @@ ACT.ksDel=d=>{
   const t=DB.kas.tx.find(x=>x.id===d.id); if(!t) return;
   askConfirm(`Hapus transaksi "${t.ket}"?`,()=>{
     if(!isBendum(ME)) return;
+    if(window.IMM_KAS_SERVER&&t.auto&&t.ym&&!t.konfirmId){ window.IMM_KAS_SERVER.bayar(t.payUser,t.ym,t.jumlah,t.ket).then(r=>{ if(r.error) return toast(r.error,'err'); render(); toast('Transaksi dihapus.'); }); return; }
     if(t.auto){ const b=DB.kas.bayar[t.payUser]; for(const id in DB.kas.bayar){ for(const k in DB.kas.bayar[id]) if(DB.kas.bayar[id][k].txId===t.id) delete DB.kas.bayar[id][k]; } }
     DB.kas.tx=DB.kas.tx.filter(x=>x!==t); render(); toast('Transaksi dihapus.');
   });
@@ -6020,11 +6022,11 @@ MODALS.ksAwal=()=>{ if(!isBendum(ME)) return {t:'Saldo awal kas',h:'<p class="mu
   return {t:a?'Edit saldo awal kas':'Masukkan saldo awal kas',h:`<form data-form="ksAwal" class="stack"><p class="muted">Saldo kas yang sudah ada sebelum IMMFlow digunakan. Dihitung sebagai saldo pembuka, bukan iuran anggota.</p><label>Saldo awal kas (Rp)<input name="jumlah" data-rp inputmode="numeric" autocomplete="off" required placeholder="100.000" value="${a?a.jumlah.toLocaleString('id-ID'):''}"></label><label>Tanggal saldo awal<input name="tgl" type="date" required value="${iso}"></label><label>Keterangan atau sumber saldo<input name="ket" maxlength="120" required placeholder="Saldo kas periode sebelumnya" value="${esc(a?a.ket:'')}"></label><div class="row"><button class="btn btn-w grow" type="submit">Simpan</button><button class="btn btn-g grow" type="button" data-act="ksAwalBatal">Batal</button></div></form>`}; };
 document.addEventListener('input',e=>{ const t=e.target; if(t&&t.matches&&t.matches('input[data-rp]')){ const v=t.value.replace(/\D/g,'').slice(0,11); t.value=v?Number(v).toLocaleString('id-ID'):''; } });
 ACT.ksAwalBatal=()=>closeModal();
-FORM.ksAwal=fd=>{ if(!needBendum()) return; const j=Number(String(fd.get('jumlah')).replace(/\D/g,'')), tg=new Date(fd.get('tgl')+'T00:00:00').getTime(), ket=T(fd.get('ket'));
+FORM.ksAwal=async fd=>{ if(!needBendum()) return; const j=Number(String(fd.get('jumlah')).replace(/\D/g,'')), tg=new Date(fd.get('tgl')+'T00:00:00').getTime(), ket=T(fd.get('ket'));
   if(!(j>0)||j>1e10) return toast('Isi nominal saldo awal yang valid.','err'); if(!tg||isNaN(tg)) return toast('Tanggal saldo awal tidak valid.','err');
-  const o=DB.kas.awal; DB.kas.awal={id:o?o.id:uid(),jumlah:j,tgl:tg,ket:ket||'Saldo awal kas',by:ME.id,ts:now()};
+  const o=DB.kas.awal; if(window.IMM_KAS_SERVER){ const r=await window.IMM_KAS_SERVER.awalSimpan({jumlah:j,tgl:tg,ket:ket||'Saldo awal kas'}); if(r.error) return toast(r.error,'err'); } else DB.kas.awal={id:o?o.id:uid(),jumlah:j,tgl:tg,ket:ket||'Saldo awal kas',by:ME.id,ts:now()};
   try{ secLog('saldo_awal_kas',(o?'ubah ':'isi ')+rpf(j)); }catch(e){} closeModal(); render(); toast(o?'Saldo awal diperbarui.':'Saldo awal disimpan.'); };
-ACT.ksAwalDel=()=>{ if(!needBendum()||!kasAwal()) return; askConfirm('Hapus saldo awal kas? Saldo kas akan dihitung ulang tanpa saldo awal.',()=>{ DB.kas.awal=null; render(); toast('Saldo awal dihapus.'); }); };
+ACT.ksAwalDel=()=>{ if(!needBendum()||!kasAwal()) return; askConfirm('Hapus saldo awal kas? Saldo kas akan dihitung ulang tanpa saldo awal.',async()=>{ if(window.IMM_KAS_SERVER){ const r=await window.IMM_KAS_SERVER.awalHapus(); if(r.error) return toast(r.error,'err'); } else DB.kas.awal=null; render(); toast('Saldo awal dihapus.'); }); };
 })();
 </script>
 <style>
@@ -9264,20 +9266,25 @@ ACT.kimpContoh=G(function kimpContoh(d){ if(d.t==='daftar') dlBlob('Contoh-Impor
 function undoItems(items){ let n=0; items.forEach(it=>{ const b=DB.kas.bayar[it.uid], p=b&&b[it.ym]; if(p&&p.txId===it.txId){ delete b[it.ym]; DB.kas.tx=DB.kas.tx.filter(t=>t.id!==it.txId); n++; } }); return n; }
 ACT.kimpGo=G(function kimpGo(){ if(KI.busy) return; const Pl=kplan(); if(!Pl||Pl.err) return toast((Pl&&Pl.err&&Pl.err[0])||'Data belum lengkap.','err');
   const lain=Pl.c.tidak+Pl.c.lewat+Pl.c.salah;
-  askConfirm(`Impor ${Pl.c.baru} pembayaran senilai ${rpf(Pl.total)} dari ${Pl.anggota} anggota ke riwayat transaksi dan rekap Uang Kas?${Pl.c.ada+Pl.c.ganda?` ${Pl.c.ada+Pl.c.ganda} duplikat dilewati.`:''}${lain?` ${lain} baris lain tidak diimpor (nama tidak cocok, dilewati, atau tidak valid).`:''} Pembayaran yang sudah tercatat tidak ditimpa.`,()=>{
+  askConfirm(`Impor ${Pl.c.baru} pembayaran senilai ${rpf(Pl.total)} dari ${Pl.anggota} anggota ke riwayat transaksi dan rekap Uang Kas?${Pl.c.ada+Pl.c.ganda?` ${Pl.c.ada+Pl.c.ganda} duplikat dilewati.`:''}${lain?` ${lain} baris lain tidak diimpor (nama tidak cocok, dilewati, atau tidak valid).`:''} Pembayaran yang sudah tercatat tidak ditimpa.`,async()=>{
     if(!canKI(ME)||KI.busy) return; const P2=kplan(); if(!P2||P2.err) return toast('Data berubah, periksa pratinjau lalu coba lagi.','err'); KI.busy=true; const made=[];
-    try{ P2.recs.filter(r=>r.st==='baru').forEach(r=>{ const u=DB.users.find(x=>x.id===r.uid&&x.status==='aktif'); if(!u) return;
+    if(window.IMM_KAS_SERVER){ const bid=uid(); const items=P2.recs.filter(r=>r.st==='baru').map(r=>{ const u=DB.users.find(x=>x.id===r.uid&&x.status==='aktif'); return u?{uid:u.id,ym:r.ym,jml:r.jml,tgl:r.tgl,ket:`Iuran kas ${bulanLbl(r.ym)} · ${u.nama}`}:null; }).filter(Boolean);
+      const sr=await window.IMM_KAS_SERVER.impor(bid,items); if(sr.error){ KI.busy=false; render(); return toast('Impor gagal. Tidak ada data yang diubah. '+sr.error,'err'); }
+      made.push(...sr.data.items); KI.batch=bid; }
+    else try{ P2.recs.filter(r=>r.st==='baru').forEach(r=>{ const u=DB.users.find(x=>x.id===r.uid&&x.status==='aktif'); if(!u) return;
         const b=DB.kas.bayar[u.id]||(DB.kas.bayar[u.id]={}); if(b[r.ym]) return;
         const tx={id:uid(),tipe:'masuk',jumlah:r.jml,tgl:r.tgl,ket:`Iuran kas ${bulanLbl(r.ym)} · ${u.nama}`,kat:'Iuran kas',auto:true,by:ME.id,payUser:u.id};
         DB.kas.tx.push(tx); b[r.ym]={ts:r.tgl,txId:tx.id}; made.push({uid:u.id,ym:r.ym,txId:tx.id,jml:r.jml}); });
     }catch(e){ console.error(e); undoItems(made); KI.busy=false; render(); return toast('Impor gagal. Tidak ada data yang diubah.','err'); }
     const years=made.map(m=>+m.ym.slice(0,4)), total=made.reduce((s,m)=>s+m.jml,0);
-    KI.res={items:made,total,anggota:new Set(made.map(m=>m.uid)).size,file:KI.fname,dup:P2.c.ada+P2.c.ganda,lain:P2.c.tidak+P2.c.lewat+P2.c.salah,year:years.length?Math.max(...years):KS.tahun,undone:false};
+    KI.res={items:made,total,anggota:new Set(made.map(m=>m.uid)).size,file:KI.fname,batch:KI.batch||null,dup:P2.c.ada+P2.c.ganda,lain:P2.c.tidak+P2.c.lewat+P2.c.salah,year:years.length?Math.max(...years):KS.tahun,undone:false};
     try{ window.secLog('impor_kas',KI.fname+': '+made.length+' pembayaran'); }catch(e){}
-    KI.raw=[]; KI.fname=''; KI.sheets=[]; KI.buf=null; KI.dec={}; KI.xcols={}; KI.busy=false; render();
+    KI.batch=null; KI.raw=[]; KI.fname=''; KI.sheets=[]; KI.buf=null; KI.dec={}; KI.xcols={}; KI.busy=false; render();
     toast(`Impor selesai: ${made.length} pembayaran masuk ke riwayat dan rekap kas.`); }); });
 ACT.kimpUndo=G(function kimpUndo(){ const r=KI.res; if(!r||r.undone) return;
-  askConfirm(`Batalkan impor ini? ${r.items.length} pembayaran yang baru diimpor dihapus dari riwayat transaksi dan rekap. Data lain tidak berubah.`,()=>{ if(!canKI(ME)||r.undone) return; const n=undoItems(r.items); r.undone=true; try{ window.secLog('impor_kas_batal',r.file+': '+n); }catch(e){} render(); toast(`Impor dibatalkan: ${n} pembayaran dihapus.`); }); });
+  askConfirm(`Batalkan impor ini? ${r.items.length} pembayaran yang baru diimpor dihapus dari riwayat transaksi dan rekap. Data lain tidak berubah.`,()=>{ if(!canKI(ME)||r.undone) return;
+    if(window.IMM_KAS_SERVER&&r.batch){ window.IMM_KAS_SERVER.imporBatal(r.batch).then(x=>{ if(x.error) return toast('Gagal membatalkan impor: '+x.error,'err'); r.undone=true; try{ window.secLog('impor_kas_batal',r.file+': '+x.data); }catch(e){} render(); toast(`Impor dibatalkan: ${x.data} pembayaran dihapus.`); }); return; }
+    const n=undoItems(r.items); r.undone=true; try{ window.secLog('impor_kas_batal',r.file+': '+n); }catch(e){} render(); toast(`Impor dibatalkan: ${n} pembayaran dihapus.`); }); });
 ACT.kimpLihat=G(function kimpLihat(){ const r=KI.res; if(r&&r.year){ KS.tahun=r.year; KS.bulan=r.year+'-'+KS.bulan.slice(5); } location.hash='#/kasbendum'; render(); });
 
 /* ---------- integrasi: tombol di Dashboard Bendahara, menu samping tetap seperti semula ---------- */
@@ -9837,9 +9844,11 @@ async function muatKas(){
   const ps=r.data.konfirm.filter(k=>k.bukti&&k.bukti.path).map(k=>k.bukti.path);
   if(ps.length){ const u=await sb.storage.from('kas-bukti').createSignedUrls(ps,3600); (u.data||[]).forEach(x=>{ const k=r.data.konfirm.find(y=>y.bukti.path===x.path); if(k&&x.signedUrl) k.bukti.url=x.signedUrl; }); }
   const kas=DB.kas; kas.konfirm=r.data.konfirm;
-  if(!ktTertunda()){ const sIds=new Set(r.data.tx.map(t=>t.id)); kas.tx=r.data.tx.concat((kas.tx||[]).filter(t=>!sIds.has(t.id)&&!t.konfirmId&&!t.auto&&!ktSnap.has(t.id)));
-    ktSnap.clear(); r.data.tx.forEach(t=>{ if(!t.auto) ktSnap.set(t.id,JSON.stringify(t)); }); }
-  const bayar={}; Object.entries(kas.bayar||{}).forEach(([u,m])=>Object.entries(m).forEach(([ym,v])=>{ if(!v.konfirmId){ (bayar[u]=bayar[u]||{})[ym]=v; } }));
+  const awalR=r.data.tx.find(t=>t.tipe==='awal'), txS=r.data.tx.filter(t=>t.tipe!=='awal');
+  if(ME&&isBendum(ME)) kas.awal=awalR?{id:'awal',jumlah:awalR.jumlah,tgl:awalR.tgl,ket:awalR.ket,by:awalR.by,ts:awalR.ts}:null;
+  if(!ktTertunda()){ const sIds=new Set(txS.map(t=>t.id)); kas.tx=txS.concat((kas.tx||[]).filter(t=>!sIds.has(t.id)&&!t.konfirmId&&!t.auto&&!ktSnap.has(t.id)));
+    ktSnap.clear(); txS.forEach(t=>{ if(!t.auto) ktSnap.set(t.id,JSON.stringify(t)); }); }
+  const bayar={}; txS.forEach(t=>{ if(t.auto&&t.payUser&&t.ym&&!t.konfirmId){ (bayar[t.payUser]=bayar[t.payUser]||{})[t.ym]={ts:t.tgl,txId:t.id}; } });
   r.data.konfirm.filter(k=>k.status==='lunas').forEach(k=>{ (bayar[k.userId]=bayar[k.userId]||{})[k.periode]={ts:k.tsVerif,txId:k.txId,konfirmId:k.id}; });
   kas.bayar=bayar;
 }
@@ -10334,6 +10343,14 @@ window.IMM_IMPOR_SERVER={
 };
 setInterval(async()=>{ if(!ME||document.hidden) return; if(await muatImpor()){ const f=document.activeElement; if($('#modal').hidden&&!(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))&&/imporpresensi/.test(location.hash)) render(); } },8000);
 const imInit=setInterval(async()=>{ if(!ME) return; clearInterval(imInit); if(await muatImpor()) render(); },1200);
+/* Tahap 28: kas ke server (kas_awal_save, kas_awal_hapus, kas_bayar, kas_impor, kas_impor_batal) */
+window.IMM_KAS_SERVER={
+  bayar:async(u,ym,j,ket)=>{ const r=await sb.rpc('kas_bayar',{p_user:u,p_ym:ym,p_jumlah:j,p_ket:ket}); if(r.error) return {error:pesan(r.error)}; await muatKas(); return {ok:true,data:r.data}; },
+  awalSimpan:async o=>{ const r=await sb.rpc('kas_awal_save',{p:o}); if(r.error) return {error:pesan(r.error)}; await muatKas(); return {ok:true}; },
+  awalHapus:async()=>{ const r=await sb.rpc('kas_awal_hapus'); if(r.error) return {error:pesan(r.error)}; await muatKas(); return {ok:true}; },
+  impor:async(b,items)=>{ const r=await sb.rpc('kas_impor',{p_batch:b,p_items:items}); if(r.error) return {error:pesan(r.error)}; await muatKas(); return {ok:true,data:r.data}; },
+  imporBatal:async b=>{ const r=await sb.rpc('kas_impor_batal',{p_batch:b}); if(r.error) return {error:pesan(r.error)}; await muatKas(); return {ok:true,data:r.data}; }
+};
 /* Tahap 23: izin pengelola Ruang Riuh + footer Ruang Riuh ke server (fungsi riuh_izin_*, riuh_footer_*) */
 let izSibuk=false, izAkun=null;
 async function muatIzin(){
