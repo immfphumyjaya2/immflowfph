@@ -10421,6 +10421,15 @@ window.IMM_ARSIP_SERVER=async(nama,naik,mgr,snap,sha)=>{ const r=await sb.rpc('p
 window.IMM_ARSIP_RELOAD=async()=>{ await muatPeriode(); await segarkan(); await Promise.all([muatOrg(),muatSesi(),muatTN(),muatKas(),muatForum(),muatKol(),muatImpor()]); try{ await sinkronSurat(); }catch(x){} };
 const prInit=setInterval(async()=>{ if(!ME) return; clearInterval(prInit); if(await muatPeriode()) render(); },1000);
 setInterval(async()=>{ if(!ME||document.hidden) return; if(await muatPeriode()){ const f=document.activeElement; if($('#modal').hidden&&!(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) render(); } },10000);
+/* Tahap 33: log keamanan ke server (log_catat untuk semua akun masuk; log_data hanya Sekum/Sekre1) */
+let lgQ=[], lgSibuk=false, lgMuatSibuk=false;
+{ const asli=window.secLog; window.secLog=function(type,detail){ try{ asli.apply(this,arguments); }catch(e){} try{ lgQ.push({t:String(type).slice(0,40),d:String(detail||'').slice(0,160),ts:Date.now()}); if(lgQ.length>200) lgQ.splice(0,lgQ.length-200); }catch(e){} }; }
+const lgKirim=async()=>{ if(lgSibuk||!lgQ.length) return; lgSibuk=true; let b=[];
+  try{ const s=await sb.auth.getSession(); if(!s.data||!s.data.session) return; b=lgQ.splice(0,50); const r=await sb.rpc('log_catat',{p:b}); if(r.error) lgQ.unshift(...b); }catch(e){ lgQ.unshift(...b); }finally{ lgSibuk=false; } };
+const lgMuat=async()=>{ if(lgMuatSibuk||!ME||ARCHV.on||ME.status!=='aktif'||(ME.role!=='sekum'&&ME.role!=='sekre1')) return; lgMuatSibuk=true;
+  try{ const r=await sb.rpc('log_data',{p_limit:100}); if(r.error||!Array.isArray(r.data)) return; DB.secLog=r.data.concat(lgQ.map(x=>({ts:x.ts,type:x.t,detail:x.d,user:ME.id}))); }catch(e){}finally{ lgMuatSibuk=false; } };
+setInterval(lgKirim,5000); setInterval(()=>{ if(!document.hidden) lgMuat(); },10000);
+const lgInit=setInterval(()=>{ if(!ME) return; clearInterval(lgInit); lgKirim(); lgMuat(); },1000);
 /* Tahap 27: impor presensi lama ke server (impor_data, impor_raw, impor_simpan, impor_batal) */
 let imSibuk=false;
 async function muatImpor(){
