@@ -9768,6 +9768,7 @@ const pesan=e=>{ const m=(e&&e.message)||'', c=(e&&e.code)||'', d=/after (\d+) s
   if(/captcha/i.test(m)||c==='captcha_failed') return 'Verifikasi keamanan (Cloudflare) belum selesai atau gagal. Tunggu kotaknya menampilkan centang hijau, lalu coba lagi.';
   if(d) return `Permintaan untuk email ini baru saja dikirim. Cek Gmail (termasuk Spam), atau coba lagi ${d[1]} detik.`;
   if(c==='over_email_send_rate_limit'||/email rate limit/i.test(m)) return 'Kuota pengiriman email server sedang habis (berlaku untuk semua pendaftar). Coba lagi sekitar 1 jam, atau hubungi Sekretaris.';
+  if(e&&(e.status===502||e.status===503||e.status===504||/deadline|failed to fetch/i.test(m))) return 'Server sedang lambat atau tidak terjangkau. Tunggu sebentar lalu coba lagi.';
   return /Invalid login/i.test(m)?'Email atau kata sandi salah.':/not confirmed/i.test(m)?'Email belum dikonfirmasi. Buka tautan di Gmail.':/rate limit/i.test(m)?'Server membatasi percobaan. Coba lagi beberapa menit.':/not authorized/i.test(m)?'Email bawaan Supabase hanya bisa mengirim ke anggota tim proyek.':/Database error/i.test(m)?'Pendaftaran ditolak server. Gunakan alamat Gmail.':'Gagal: '+(m||'periksa koneksi.'); };
 const toUser=p=>{ const d=p.data||{}; return Object.assign({editBidang:[]},d,{id:p.id,nama:p.nama,email:p.email,role:p.role,status:p.status,bidang:p.bidang||'',kader:p.kader,hash:'',salt:'',kodeVerif:null,jabatan:p.status==='menunggu'?'Calon anggota':ROLES[p.role],periode:DB.periode.nama,joined:Date.parse(p.created_at)||Date.now(),reg:d.reg||{mem:'menunggu',email:'belum'}}); };
 const admin=u=>u&&u.status==='aktif'&&(u.role==='sekum'||u.role==='sekre1');
@@ -10408,18 +10409,54 @@ async function sekali(f,kerja){
   catch(e){ err(pesan(e)); }
   finally{ sibuk=false; if(b){ b.disabled=false; b.classList.remove('loading'); } }
 }
-async function daftar(fd,data){
+/* ---- Pendaftaran: token Turnstile sekali pakai, tanpa kirim ganda, status akun dicek bila hasil tak pasti ---- */
+let mendaftar=false; const TO_DAFTAR=30000, PEND_K='imm-reg-pending';
+const pendBaca=em=>{ try{ const o=JSON.parse(sessionStorage.getItem(PEND_K)||'null'); return o&&o.email===em&&Date.now()-o.ts<1800000?o:null; }catch(e){ return null; } };
+const pendTulis=o=>{ try{ if(o) sessionStorage.setItem(PEND_K,JSON.stringify(o)); else sessionStorage.removeItem(PEND_K); }catch(e){} };
+const MSG_CF='Verifikasi keamanan (Cloudflare) belum selesai. Tunggu kotaknya menampilkan centang hijau, lalu klik Daftar lagi.';
+const MSG_TAKPASTI='Server terlalu lama menjawab, jadi hasil pendaftaran belum pasti. Cek Gmail (termasuk Spam). Jika belum ada email, tunggu kotak verifikasi hijau lalu klik Daftar sekali lagi; status akun diperiksa dulu agar tidak dobel.';
+const takPasti=(e,ms)=>{ const m=(e&&e.message)||'', s=(e&&e.status)||0, c=(e&&e.code)||''; return s===502||s===503||s===504||s===0||c==='client_timeout'||/deadline|timed? ?out|failed to fetch|network|load failed/i.test(m)||((c==='captcha_failed'||/captcha/i.test(m))&&ms>=8000); };
+const cfTunggu=async(f,ms)=>{ const t=Date.now(); while(Date.now()-t<ms){ if(window.cfAda&&cfAda(f)) return true; await new Promise(r=>setTimeout(r,250)); } return false; };
+async function cekAkun(email,pw,f){
+  const tok=cfAmbil(f); let r;
+  try{ r=await sb.auth.signInWithPassword({email,password:pw,options:{captchaToken:tok||undefined}}); }catch(e){ r={error:e}; }
+  cfSelesai(f);
+  if(r.data&&r.data.session){ try{ await sb.auth.signOut({scope:'local'}); }catch(e){} return 'ada'; }
+  const m=(r.error&&r.error.message)||'', c=(r.error&&r.error.code)||'';
+  if(c==='email_not_confirmed'||/not confirmed/i.test(m)) return 'ada';
+  if(c==='invalid_credentials'||/Invalid login/i.test(m)) return 'belum';
+  return 'tak-tahu';
+}
+async function daftar(fd,data,f){
   const nama=T(fd.get('nama')).replace(/\s+/g,' '), email=T(fd.get('email')).toLowerCase(), pw=fd.get('pw')||'';
   if(nama.length<3) return err('Nama lengkap minimal 3 karakter.');
   if(!/^[a-z0-9._%+-]+@(gmail|googlemail)\.com$/.test(email)) return err('Gunakan alamat Gmail yang valid.');
   if(pw.length<8||!/[A-Za-z]/.test(pw)||!/\d/.test(pw)) return err('Kata sandi minimal 8 karakter dan memuat huruf serta angka.');
   if(pw!==(fd.get('pw2')||'')) return err('Konfirmasi kata sandi tidak sama.');
-  const r=await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:back,captchaToken:fd.get('cf-turnstile-response')||undefined,data:Object.assign({nama},data)}}); if(window.cfReset) cfReset();
-  if(r.error) return err(pesan(r.error));
-  AUTH_TAB='login'; render(); toast('Periksa Gmail untuk mengonfirmasi akun, lalu masuk.');
+  if(mendaftar) return; mendaftar=true;
+  try{
+    if(!window.cfAda||!cfAda(f)) return err(MSG_CF);   /* belum ada token segar: tidak ada permintaan, token tidak terpakai */
+    if(pendBaca(email)){                                /* percobaan sebelumnya tak pasti: periksa akun dulu, jangan langsung daftar ulang */
+      const st=await cekAkun(email,pw,f);
+      if(st==='ada'){ pendTulis(null); AUTH_TAB='login'; render(); return toast('Akun sudah terbuat. Buka Gmail (cek Spam) untuk konfirmasi, lalu masuk.'); }
+      if(st==='tak-tahu') return err('Status akun belum bisa dipastikan. Tunggu kotak verifikasi hijau, lalu klik Daftar lagi.');
+      pendTulis(null);
+      if(!(await cfTunggu(f,25000))) return err(MSG_CF);   /* token lama sudah terpakai oleh pemeriksaan; tunggu token baru */
+    }
+    const tok=cfAmbil(f); if(!tok) return err(MSG_CF);     /* token dikosongkan saat diambil: tidak bisa dipakai ulang */
+    const t0=Date.now(); let r;
+    try{ r=await Promise.race([ sb.auth.signUp({email,password:pw,options:{emailRedirectTo:back,captchaToken:tok,data:Object.assign({nama},data)}}),
+      new Promise(res=>setTimeout(()=>res({error:{message:'client timeout',status:504,code:'client_timeout'}}),TO_DAFTAR)) ]); }
+    catch(e){ r={error:e}; }
+    cfSelesai(f);                                          /* berhasil, gagal, maupun timeout: minta token baru */
+    const ms=Date.now()-t0;
+    if(r.error){ if(takPasti(r.error,ms)){ pendTulis({email,ts:Date.now()}); return err(MSG_TAKPASTI); } return err(pesan(r.error)); }
+    pendTulis(null);
+    AUTH_TAB='login'; render(); toast('Periksa Gmail untuk mengonfirmasi akun, lalu masuk.');
+  } finally{ mendaftar=false; }
 }
-FORM.register=(fd,f)=>{ const bidang=T(fd.get('bidang')), roleReq=T(fd.get('jabatan')); const e=checkReg(T(fd.get('nama')),T(fd.get('email')).toLowerCase(),bidang,roleReq); if(e) return err(e); return sekali(f,()=>daftar(fd,{bidang:bidang==='PH'?'':bidang,roleReq})); };
-FORM.bootReg=(fd,f)=>sekali(f,()=>daftar(fd,{boot_token:T(fd.get('token')),boot_role:fd.get('jabatan')}));
+FORM.register=(fd,f)=>{ const bidang=T(fd.get('bidang')), roleReq=T(fd.get('jabatan')); const e=checkReg(T(fd.get('nama')),T(fd.get('email')).toLowerCase(),bidang,roleReq); if(e) return err(e); return sekali(f,()=>daftar(fd,{bidang:bidang==='PH'?'':bidang,roleReq},f)); };
+FORM.bootReg=(fd,f)=>sekali(f,()=>daftar(fd,{boot_token:T(fd.get('token')),boot_role:fd.get('jabatan')},f));
 FORM.google=block('Masuk dengan Google belum tersedia.');
 const _out=ACT.logout; ACT.logout=function(){ sb.auth.signOut({scope:'local'}); DB.users=[]; AKUN=null; orgOn=attOn=tnOn=kasOn=chatOn=false; chatR.clear(); chatM.clear(); chatGagal.clear(); chatSejak=null; snap.clear(); hapus.clear(); sesiAda.clear(); sesiHapus.clear(); tg.clear(); tgHapus.clear(); nt.clear(); hideQ.clear(); fSnap.clear(); bSnap.clear(); bHapus.clear(); kSnap.clear(); kirSnap.clear(); kirOn=false; ktSnap.clear(); kolSnap.clear(); kolOn=false; return _out.apply(this,arguments); };
 const _gate=viewGate; viewGate=function(){ if(!ME||ME.status!=='menunggu') return _gate.apply(this,arguments);
@@ -10636,12 +10673,28 @@ setTimeout(muatFooter,1500); setInterval(()=>{ if(!document.hidden) muatFooter()
 </script>
 <script>try{ if(sessionStorage.getItem('imm-splash')){ var sp=document.getElementById('splash'); if(sp){ sp.style.display='none'; } } else sessionStorage.setItem('imm-splash','1'); }catch(e){}</script>
 <script id="turnstile-render">
-(function(){ var w=[];
-  window.cfReset=function(){ w=w.filter(function(x){ if(x.el.isConnected) return true; try{ turnstile.remove(x.id); }catch(e){} return false; });
-    w.forEach(function(x){ try{ turnstile.reset(x.id); }catch(e){} }); };
-  setInterval(function(){ if(!window.turnstile||!turnstile.render) return;
+(function(){ var W=[], MAXU=270000;
+  function cari(el){ for(var i=0;i<W.length;i++) if(W[i].el===el) return W[i]; return null; }
+  function milik(f){ var el=f&&f.querySelector&&f.querySelector('.cf-turnstile'); return el?cari(el):null; }
+  function ulang(x){ x.token=''; x.t=0; try{ turnstile.reset(x.id); }catch(e){} }
+  function bersih(){ W=W.filter(function(x){ if(x.el.isConnected) return true; try{ turnstile.remove(x.id); }catch(e){} return false; }); }
+  /* cfReset: setel ulang semua kotak (dipakai login dan lupa sandi, perilaku lama dipertahankan) */
+  window.cfReset=function(){ bersih(); W.forEach(ulang); };
+  /* cfAda: ada token segar yang belum dipakai pada kotak di dalam formulir f? */
+  window.cfAda=function(f){ var x=milik(f); if(!x||!x.token) return false; if(Date.now()-x.t>MAXU){ ulang(x); return false; } return true; };
+  /* cfAmbil: ambil token SEKALI PAKAI; token langsung dikosongkan sehingga tidak bisa terkirim dua kali */
+  window.cfAmbil=function(f){ var x=milik(f); if(!x||!window.cfAda(f)) return ''; var tk=x.token; x.token=''; x.t=0; return tk; };
+  /* cfSelesai: dipanggil setelah permintaan selesai (berhasil, gagal, atau timeout) agar kotak meminta token baru */
+  window.cfSelesai=function(f){ var x=milik(f); if(x) ulang(x); };
+  setInterval(function(){ if(!window.turnstile||!turnstile.render) return; bersih();
     document.querySelectorAll('.cf-turnstile').forEach(function(el){ if(el.getAttribute('data-cf-ok')) return; el.setAttribute('data-cf-ok','1');
-      try{ w.push({el:el,id:turnstile.render(el,{sitekey:el.getAttribute('data-sitekey'),theme:el.getAttribute('data-theme')||'auto'})}); }catch(e){ el.removeAttribute('data-cf-ok'); } });
+      var x={el:el,id:null,token:'',t:0,gagal:0};
+      try{ x.id=turnstile.render(el,{sitekey:el.getAttribute('data-sitekey'),theme:el.getAttribute('data-theme')||'auto',
+        callback:function(tk){ x.token=tk||''; x.t=Date.now(); x.gagal=0; },
+        'expired-callback':function(){ x.token=''; x.t=0; },
+        'timeout-callback':function(){ x.token=''; x.t=0; try{ turnstile.reset(x.id); }catch(e){} },
+        'error-callback':function(){ x.token=''; x.t=0; if(x.gagal++<3) setTimeout(function(){ try{ turnstile.reset(x.id); }catch(e){} },1500*x.gagal); return true; }});
+        W.push(x); }catch(e){ el.removeAttribute('data-cf-ok'); } });
   },700);
 })();
 </script>
