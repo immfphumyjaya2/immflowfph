@@ -9785,6 +9785,7 @@ async function muat(id){
     w.data.forEach(r=>{ const x=DB.users.find(y=>y.id===r.id); if(x&&x.reg.mem!=='ditolak'||x&&r.role_disetujui) x.reg={mem:r.role_disetujui?'disetujui':'menunggu',email:r.email_terkonfirmasi?'terkonfirmasi':'belum'}; }); }
   if(u.status==='aktif'){ await sinkron(); await sinkronSesi(); await sinkronTN(); await Promise.all([muatOrg(),muatSesi(),muatTN(),muatKas(),muatJabatan(),muatForum(),muatBerita(),muatKmt(),muatKiriman(true),muatKol(),muatPeriode()]); await refreshDash(); await sinkronChat(); await muatChat(true); const p=await sb.rpc('move_data');
     if(!p.error&&p.data) DB.pindah=p.data.map(x=>({id:x.id,userId:x.user_id,dari:x.dari,ke:x.ke,alasan:x.alasan,status:x.status,ts:Date.parse(x.ts)})); }
+  else if(u.status==='demisioner'){ try{ await muatNotifDemi(id); }catch(e){} }
   return u;
 }
 async function muatJabatan(){
@@ -10076,6 +10077,14 @@ setInterval(()=>{ if(!ME||ME.status!=='aktif'||document.hidden) return; muatChat
     const r=await sb.rpc('profil_panggilan_set',{p_nama:v}); if(r.error||r.data!=='ok') return err('Nama panggilan belum tersimpan: '+(r.error?pesan(r.error):(r.data==='nama_tidak_valid'?'karakter tidak diizinkan.':r.data)));
     ME.panggilan=v; const u=DB.users.find(x=>x.id===ME.id); if(u) u.panggilan=v;
     closeModal(); render(); toast(v?'Nama panggilan disimpan.':'Nama panggilan dikembalikan ke nama depan.'); }); }
+/* Akun demisioner: notifikasi (status akun + Ruang Riuh/Berita) dimuat dari server; status baca dan hapus tersimpan per akun */
+async function muatNotifDemi(id){ const b=await sb.rpc('notif_data'); if(b.error||!Array.isArray(b.data)) return false; DB.notif=b.data; nt.clear(); b.data.forEach(n=>nt.set(n.id,n.readBy.includes(id))); return true; }
+setInterval(async()=>{ if(!ME||ME.status!=='demisioner'||document.hidden) return;
+  try{ const baca=DB.notif.filter(n=>nt.get(n.id)===false&&n.readBy.includes(ME.id)).map(n=>n.id);
+    if(baca.length){ const r=await sb.rpc('notif_read',{p_ids:baca}); if(!r.error) baca.forEach(i=>nt.set(i,true)); }
+    if(hideQ.size){ const ids=[...hideQ]; const h=await sb.rpc('notif_hide',{p_ids:ids}); if(!h.error) ids.forEach(i=>hideQ.delete(i)); }
+    const sig=()=>DB.notif.map(n=>n.id+n.readBy.length).join(','), a=sig();
+    if(await muatNotifDemi(ME.id)&&sig()!==a&&!document.querySelector('#modal:not([hidden])')) render(); }catch(e){} },15000);
 /* Forum diskusi: dibaca publik, topik oleh Kabid/Sekbid, tanggapan oleh siapa pun */
 const fSnap=new Map(); let fSibuk=false;
 const fSig=()=>JSON.stringify([DB.fTopik.map(t=>t.id+(t.kunci?1:0)+(t.st||'')),DB.fBalas.map(r=>r.id+(r.st||''))]);
