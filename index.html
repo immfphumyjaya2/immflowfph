@@ -10488,6 +10488,24 @@ FORM.regTolak=async(fd,f)=>{ const r=await sb.rpc('reject_member',{p_user:f.data
 FORM.pindah=fd=>aksiJab('move_request',{p_ke:T(fd.get('ke')),p_alasan:T(fd.get('alasan'))},'Pengajuan terkirim ke Sekretaris.');
 ACT.batal=d=>aksiJab('move_cancel',{p_id:d.id},'Pengajuan dibatalkan.');
 ACT.pindahOk=d=>aksiJab('move_decide',{p_id:d.id,p_ok:d.ok==='1'},d.ok==='1'?'Pengajuan disetujui.':'Pengajuan ditolak.');
+/* Tahap 41 · Kaderisasi ke server: kader_naik dan kader_demisioner (server memeriksa peran, jenjang, dan mencatat riwayat). Tidak ada lagi perubahan jenjang yang hanya di perangkat. */
+ACT.naik=d=>{
+  if(!ME||ME.status!=='aktif'||!isPimpinan(ME)) return err('Kenaikan kader hanya dapat dilakukan Pimpinan Harian atau Sekretaris.');
+  const x=DB.users.find(u=>u.id===d.id);
+  if(!x||x.status!=='aktif'||KADER.indexOf(x.kader)<0||KADER.indexOf(x.kader)>=KADER.length-1) return;
+  const dari=x.kader;
+  aksiJab('kader_naik',{p_user:x.id,p_dari:dari},ke=>{ try{ notify('user:'+x.id,'Anda naik ke '+ke+'.'); }catch(e){} return x.nama+' naik ke '+ke+'.'; });
+};
+ACT.demisioner=d=>{
+  if(!admin(ME)) return err('Hanya Sekretaris Umum atau Sekretaris Satu yang berwenang.');
+  const u=DB.users.find(x=>x.id===d.id);
+  if(!u||u.kader!=='Kader Pimpinan'||u.status!=='aktif'||u.id===ME.id) return err('Hanya akun berkategori Kader Pimpinan yang dapat dijadikan demisioner.');
+  if(u.role==='sekum'&&!DB.users.some(x=>x!==u&&x.role==='sekum'&&x.status==='aktif')) return err('Minimal satu Sekretaris Umum harus tetap aktif.');
+  askConfirm('Jadikan akun '+u.nama+' ('+(ROLES[u.role]||u.role)+') demisioner? Riwayat tetap tersimpan, tetapi akses internal periode aktif ditutup.',()=>{
+    if(!admin(ME)) return;
+    aksiJab('kader_demisioner',{p_user:u.id},()=>{ try{ notify('user:'+u.id,'Akun Anda kini berstatus demisioner. Anda tetap dapat membaca Ruang Riuh; notifikasi kegiatan organisasi aktif tidak lagi dikirim ke akun ini.'); secLog('demisioner',u.id); }catch(e){} return 'Akun dijadikan demisioner.'; });
+  });
+};
 FORM.hapusAkun=(fd,f)=>sekali(f,async()=>{ /* Tahap 25 */
   const id=f.dataset.id, r=await sb.rpc('akun_hapus',{p_id:id,p_konfirmasi:String(fd.get('konfirmasi')||'').trim()});
   if(r.error) return err(r.error.message);
