@@ -933,6 +933,7 @@ const fmtD=ts=>ts?new Date(ts).toLocaleDateString('id-ID',{dateStyle:'medium'}):
 const toTs=v=>v?new Date(v.length<=10?v+'T00:00:00':v).getTime():0;
 const initials=n=>T(n).split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
 const firstName=u=>T(u.nama).split(/\s+/)[0];
+const panggil=u=>T((u&&u.panggilan)||'')||firstName(u);
 const dayOf=ts=>new Date(ts).getDate();
 const monOf=ts=>new Date(ts).toLocaleString('id-ID',{month:'short'});
 const optList=(arr,sel)=>arr.map(v=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(v)}</option>`).join('');
@@ -1373,7 +1374,7 @@ VIEWS.dashboard=()=>{
   const summary=`Ada ${open.length} presensi terbuka${todo.length?`, ${todo.length} belum Anda isi`:''} dan ${tugas.length} tugas aktif.`;
   const stat=([l,v,i,to])=>`<a class="glass card stat st-d" href="#/${to}"><span class="st-ic">${ic(i)}</span><span class="st-tx"><small>${l}</small><b>${v}</b></span><span class="st-go">${ic('right')}</span></a>`;
   return `<div class="dash">
-  <section class="glass hello dh"><div class="dh-left"><div class="dh-time"><b class="wib" data-wib></b><small>${tanggal}</small></div><div class="dh-msg"><h1>Yaway, ${esc(firstName(u))}! 😊👋</h1><p>${summary}</p></div><span class="badge b-ok">${esc(roleLabel(u))}</span></div></section>
+  <section class="glass hello dh"><div class="dh-left"><div class="dh-time"><b class="wib" data-wib></b><small>${tanggal}</small></div><div class="dh-msg"><h1>Yaway, ${esc(panggil(u))}! 😊👋</h1><p>${summary}</p></div><span class="badge b-ok">${esc(roleLabel(u))}</span></div></section>
   <div class="stats">${stats.map(stat).join('')}</div>
   <div class="dmain">
     <div class="dcol">
@@ -1975,7 +1976,7 @@ FORM.verif=(fd)=>{
   if(T(fd.get('kode'))!==ME.kodeVerif) return toast('Kode verifikasi salah.','err');
   ME.status='aktif'; ME.kodeVerif=null;
   notify('admin',`${ME.nama} sudah terverifikasi.`);
-  location.hash='#/dashboard'; render(); toast(`Akun terverifikasi. Selamat datang, ${firstName(ME)}!`);
+  location.hash='#/dashboard'; render(); toast(`Akun terverifikasi. Selamat datang, ${panggil(ME)}!`);
 };
 FORM.google=async(fd)=>{
   const email=T(fd.get('email')).toLowerCase(), nama=T(fd.get('nama'));
@@ -2936,7 +2937,7 @@ FORM.verif=fd=>{
   if((role==='kabid'||role==='sekbid')&&!ME.bidang) role='anggota';
   ME.role=role; ME.jabatan=ROLES[role]; ME.status='aktif'; ME.kodeVerif=null;
   notify('admin',`${ME.nama} sudah terverifikasi sebagai ${ROLES[role]}.`);
-  location.hash='#/dashboard'; render(); toast(`Akun terverifikasi sebagai ${ROLES[role]}. Selamat datang, ${firstName(ME)}!`);
+  location.hash='#/dashboard'; render(); toast(`Akun terverifikasi sebagai ${ROLES[role]}. Selamat datang, ${panggil(ME)}!`);
 };
 ACT.apprRole=(d,el)=>{ if(!isAdmin(ME)) return toast('Hanya Sekretaris yang dapat menyetujui jabatan.','err'); const x=DB.users.find(u=>u.id===d.id&&u.status==='menunggu'); if(x&&ROLES[el.value]){ x.roleApproved=el.value; toast('Jabatan yang disetujui disimpan.'); } };
 VIEWS.verifikasi=()=>{
@@ -4953,7 +4954,7 @@ ACT.setPref=d=>{ savePref(d.k,d.v); const m=MODALS.pengaturan(); const b=documen
 /* terapkan preferensi akun saat login; tampilkan sambutan sekali per sesi */
 const WTXT='Welcome to IMMFlow FPH! Selamat menjelajahi setiap fiturnya dan temukan hal-hal seru di dalamnya. Tetap produktif, tapi jangan lupa istirahat juga, yaw! 💗';
 let WEL=true;
-function showWelcome(){ if(!ME||WEL||ME.status==='menunggu') return; WEL=true; openModal('Yaway '+firstName(ME)+'! 👋✨',`<div class="welcome"><span class="w-ico" aria-hidden="true">${ic('smile')}</span><p>${esc(WTXT)}</p><button class="btn btn-w wide" data-act="welcomeGo">Mulai</button></div>`); }
+function showWelcome(){ if(!ME||WEL||ME.status==='menunggu') return; WEL=true; openModal('Yaway '+panggil(ME)+'! 👋✨',`<div class="welcome"><span class="w-ico" aria-hidden="true">${ic('smile')}</span><p>${esc(WTXT)}</p><button class="btn btn-w wide" data-act="welcomeGo">Mulai</button></div>`); }
 window.__showWelcome=showWelcome;
 ACT.welcomeGo=()=>{ closeModal(); const to=ME&&ME.status==='demisioner'?'#/berita':'#/dashboard'; if(location.hash!==to) location.hash=to; };
 { const _s=setMe; setMe=function(u){ if(u&&u.pref){ if(u.pref.tema&&TL[u.pref.tema]){ window.THEME=u.pref.tema; saveTheme(); applyTheme(); } if(u.pref.fs&&FS[u.pref.fs]){ FSK=u.pref.fs; try{ localStorage.setItem('immflow-uji-fs',FSK); }catch(e){} applyFS(); } }
@@ -10066,6 +10067,15 @@ setInterval(()=>{ if(!ME||ME.status!=='aktif'||document.hidden) return; muatChat
       gagalF=0; try{ const l=await sb.storage.from('avatars').list(ME.id); const lama=(l.data||[]).map(x=>ME.id+'/'+x.name).filter(x=>x!==path); if(lama.length) await sb.storage.from('avatars').remove(lama); }catch(e){}
     }catch(e){ gagalF++; if(gagalF===3) err('Foto profil belum tersimpan di server: '+pesanUnggah(e)); } finally{ sibukF=false; } }
   setInterval(unggahFoto,2500); }
+/* Nama panggilan: satu pengaturan di Profil akun, dipakai sapaan dashboard dan pop up masuk (profil_panggilan_set) */
+{ const _p=MODALS.profil; MODALS.profil=function(){ const r=_p.apply(this,arguments); if(!ME||ME.status==='menunggu') return r;
+    const f=`<form data-form="panggilan" class="stack" style="margin-bottom:16px"><h3>Nama panggilan</h3><label>Dipakai pada sapaan dashboard dan pop up saat masuk (kosongkan untuk memakai nama depan)<input name="panggilan" maxlength="30" value="${esc(ME.panggilan||'')}" placeholder="${esc(firstName(ME))}" autocomplete="nickname"></label><button class="btn btn-w wide" type="submit">Simpan nama panggilan</button></form>`;
+    r.h=r.h.includes('<form data-form="pw"')?r.h.replace('<form data-form="pw"',f+'<form data-form="pw"'):r.h+f; return r; };
+  FORM.panggilan=(fd,f)=>sekali(f,async()=>{ const v=T(fd.get('panggilan')).replace(/\s+/g,' ').slice(0,30);
+    if(v&&!/^[\p{L}\p{N} .'-]{1,30}$/u.test(v)) return err('Nama panggilan hanya boleh huruf, angka, spasi, titik, apostrof, atau tanda hubung (maksimal 30 karakter).');
+    const r=await sb.rpc('profil_panggilan_set',{p_nama:v}); if(r.error||r.data!=='ok') return err('Nama panggilan belum tersimpan: '+(r.error?pesan(r.error):(r.data==='nama_tidak_valid'?'karakter tidak diizinkan.':r.data)));
+    ME.panggilan=v; const u=DB.users.find(x=>x.id===ME.id); if(u) u.panggilan=v;
+    closeModal(); render(); toast(v?'Nama panggilan disimpan.':'Nama panggilan dikembalikan ke nama depan.'); }); }
 /* Forum diskusi: dibaca publik, topik oleh Kabid/Sekbid, tanggapan oleh siapa pun */
 const fSnap=new Map(); let fSibuk=false;
 const fSig=()=>JSON.stringify([DB.fTopik.map(t=>t.id+(t.kunci?1:0)+(t.st||'')),DB.fBalas.map(r=>r.id+(r.st||''))]);
