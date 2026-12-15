@@ -8763,7 +8763,7 @@ async function arsipSemua(nama,naik,mgr){
       const sr=await window.IMM_ARSIP_SERVER(n,naik,mgr,snap,h);
       if(!sr||sr.error){ BUSY=false; try{ secLog('arsip_semua_gagal',lama); }catch(x){} return toast('Pengarsipan dibatalkan, data periode aktif tidak diubah. '+((sr&&sr.error)||'Server tidak menjawab.'),'err'); }
       /* server sudah mengarsipkan dan mengosongkan data periode: bersihkan salinan lokal lalu muat ulang dari server */
-      try{ if(window.IMMSurat&&IMMSurat.arsipkan) IMMSurat.arsipkan(lama); }catch(x){ console.error(x); }
+      /* surat tidak dihapus: server sudah memberi penanda arsip dan kita tarik ulang lewat sinkronSurat */
       try{ archResetLive(); DB.bidangInfo={}; }catch(x){ console.error(x); }
       try{ await window.IMM_ARSIP_RELOAD(); }catch(x){ console.error(x); }
       try{ secLog('arsip_semua',lama+' → '+n); }catch(x){}
@@ -10312,7 +10312,7 @@ async function muatPeriode(){
 }
 window.IMM_ARSIP_FETCH=async id=>{ const r=await sb.rpc('periode_arsip_get',{p_id:id}); return (r.error||!r.data)?null:r.data.data; };
 window.IMM_ARSIP_SERVER=async(nama,naik,mgr,snap,sha)=>{ const r=await sb.rpc('periode_arsipkan',{p_nama:nama,p_naik:naik,p_mgr:mgr,p_snap:snap,p_sha:sha||''}); return r.error?{error:pesan(r.error)}:{ok:true,data:r.data}; };
-window.IMM_ARSIP_RELOAD=async()=>{ await muatPeriode(); await segarkan(); await Promise.all([muatOrg(),muatSesi(),muatTN(),muatKas(),muatForum(),muatKol(),muatImpor()]); };
+window.IMM_ARSIP_RELOAD=async()=>{ await muatPeriode(); await segarkan(); await Promise.all([muatOrg(),muatSesi(),muatTN(),muatKas(),muatForum(),muatKol(),muatImpor()]); try{ await sinkronSurat(); }catch(x){} };
 const prInit=setInterval(async()=>{ if(!ME) return; clearInterval(prInit); if(await muatPeriode()) render(); },1000);
 setInterval(async()=>{ if(!ME||document.hidden) return; if(await muatPeriode()){ const f=document.activeElement; if($('#modal').hidden&&!(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) render(); } },10000);
 /* Tahap 27: impor presensi lama ke server (impor_data, impor_raw, impor_simpan, impor_batal) */
