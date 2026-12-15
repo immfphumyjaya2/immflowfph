@@ -10053,6 +10053,18 @@ setInterval(()=>{ if(!ME||ME.status!=='aktif'||document.hidden) return; muatChat
       else if(ME.role==='bendum'&&OKC(DB.gClientId||(DB.kas&&DB.kas.gClientId))) simpanCid(DB.gClientId||DB.kas.gClientId); }catch(e){} }
   ['kasGs','expGs'].forEach(k=>{ const o=FORM[k]; if(!o) return; FORM[k]=function(fd){ const c=T(fd.get('cid')); if(OKC(c)) simpanCid(c); return o.apply(this,arguments); }; });
   setTimeout(muatCid,3000); setInterval(muatCid,60000); }
+/* Tahap 38: foto profil di server (bucket publik avatars + profil_foto_set). Semua tampilan memakai DB.users[].foto lewat AVT, jadi akun lain ikut melihatnya */
+{ let sibukF=false, gagalF=0;
+  const kecil=src=>new Promise((ok,no)=>{ const im=new Image(); im.onload=()=>{ const k=Math.min(1,1024/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); c.toBlob(b=>b?ok(b):no(new Error('gambar')),'image/jpeg',.9); }; im.onerror=()=>no(new Error('gambar')); im.src=src; });
+  async function unggahFoto(){ if(sibukF||!AKUN||!ME||ME.status==='menunggu'||!/^data:image\//.test(ME.foto||'')||gagalF>=3) return; sibukF=true;
+    try{ const raw=ME.foto, i=raw.indexOf('#'), data=i<0?raw:raw.slice(0,i), tag=i<0?'':raw.slice(i), path=ME.id+'/'+Date.now()+'.jpg', blob=await kecil(data);
+      const up=await sb.storage.from('avatars').upload(path,blob,{contentType:'image/jpeg'}); if(up.error) throw up.error;
+      const url=sb.storage.from('avatars').getPublicUrl(path).data.publicUrl+tag;
+      const r=await sb.rpc('profil_foto_set',{p_url:url}); if(r.error||r.data!=='ok') throw (r.error||new Error(r.data));
+      if(ME.foto===raw){ ME.foto=url; try{ pf(ME.id).prof.foto=url; }catch(e){} const u=DB.users.find(x=>x.id===ME.id); if(u) u.foto=url; render(); }
+      gagalF=0; try{ const l=await sb.storage.from('avatars').list(ME.id); const lama=(l.data||[]).map(x=>ME.id+'/'+x.name).filter(x=>x!==path); if(lama.length) await sb.storage.from('avatars').remove(lama); }catch(e){}
+    }catch(e){ gagalF++; if(gagalF===3) err('Foto profil belum tersimpan di server: '+pesanUnggah(e)); } finally{ sibukF=false; } }
+  setInterval(unggahFoto,2500); }
 /* Forum diskusi: dibaca publik, topik oleh Kabid/Sekbid, tanggapan oleh siapa pun */
 const fSnap=new Map(); let fSibuk=false;
 const fSig=()=>JSON.stringify([DB.fTopik.map(t=>t.id+(t.kunci?1:0)+(t.st||'')),DB.fBalas.map(r=>r.id+(r.st||''))]);
