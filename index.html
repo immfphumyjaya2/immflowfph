@@ -10214,7 +10214,7 @@ async function sinkronKiriman(){
 }
 setInterval(sinkronKiriman,2000);
 setInterval(async()=>{ if(document.hidden||!/redaksi/.test(location.hash)) return; if(await muatKiriman()) render(); },20000);
-setInterval(async()=>{ if(document.hidden) return; const a=document.activeElement; if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value) return; if((await muatForum())|(await muatBerita())|(await muatKmt())|(await muatKol())) render(); },20000);
+setInterval(async()=>{ if(document.hidden) return; if(document.querySelector('form[data-form=register],form[data-form=bootReg],form[data-form=login]')) return; /* layar masuk/daftar tampil: jangan dibangun ulang (isian dan token Turnstile ikut hilang) */ const a=document.activeElement; if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value) return; if((await muatForum())|(await muatBerita())|(await muatKmt())|(await muatKol())) render(); },20000);
 addEventListener('hashchange',async()=>{ if(/forum|bidang/.test(location.hash)&&await muatForum()) render(); if(/berita|riuh|^#?\/?$/.test(location.hash)){ await sinkronBerita(); if((await muatBerita())|(await muatKmt())) render(); } if(/redaksi/.test(location.hash)&&await muatKiriman(true)) render(); });
 const hideQ=new Set();
 VIEWS.notif=()=>{
@@ -10409,12 +10409,16 @@ async function sekali(f,kerja){
   catch(e){ err(pesan(e)); }
   finally{ sibuk=false; if(b){ b.disabled=false; b.classList.remove('loading'); } }
 }
+/* ---- Isian formulir pendaftaran dijaga di memori (bukan penyimpanan) agar tidak hilang bila layar dibangun ulang ---- */
+const REGD={}; const regKey=el=>{ const f=el&&el.form; return f&&f.dataset&&(f.dataset.form==='register'||f.dataset.form==='bootReg')&&el.name&&el.type!=='hidden'&&!/^cf-/.test(el.name)?f.dataset.form+':'+el.name:null; };
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{ const k=regKey(e.target); if(k) REGD[k]=e.target.value; },true));
+{ const _r=render; render=function(){ const x=_r.apply(this,arguments); try{ document.querySelectorAll('form[data-form=register],form[data-form=bootReg]').forEach(f=>f.querySelectorAll('input[name],select[name],textarea[name]').forEach(el=>{ const k=regKey(el); if(k&&REGD[k]!=null&&el.value===''&&REGD[k]!=='') el.value=REGD[k]; })); }catch(e){} return x; }; }
 /* ---- Pendaftaran: token Turnstile sekali pakai, tanpa kirim ganda, status akun dicek bila hasil tak pasti ---- */
 let mendaftar=false; const TO_DAFTAR=30000, PEND_K='imm-reg-pending';
 const pendBaca=em=>{ try{ const o=JSON.parse(sessionStorage.getItem(PEND_K)||'null'); return o&&o.email===em&&Date.now()-o.ts<1800000?o:null; }catch(e){ return null; } };
 const pendTulis=o=>{ try{ if(o) sessionStorage.setItem(PEND_K,JSON.stringify(o)); else sessionStorage.removeItem(PEND_K); }catch(e){} };
 const MSG_CF='Verifikasi keamanan (Cloudflare) belum selesai. Tunggu kotaknya menampilkan centang hijau, lalu klik Daftar lagi.';
-const MSG_TAKPASTI='Server terlalu lama menjawab, jadi hasil pendaftaran belum pasti. Cek Gmail (termasuk Spam). Jika belum ada email, tunggu kotak verifikasi hijau lalu klik Daftar sekali lagi; status akun diperiksa dulu agar tidak dobel.';
+const MSG_TAKPASTI='Pendaftaran belum selesai: server tidak menjawab tepat waktu (biasanya email konfirmasi gagal terkirim sehingga pendaftaran dibatalkan). Isian Anda tetap tersimpan. Tunggu kotak verifikasi hijau, lalu klik Daftar sekali lagi; status akun diperiksa dulu agar tidak dobel. Jika terus gagal, hubungi Sekretaris.';
 const takPasti=(e,ms)=>{ const m=(e&&e.message)||'', s=(e&&e.status)||0, c=(e&&e.code)||''; return s===502||s===503||s===504||s===0||c==='client_timeout'||/deadline|timed? ?out|failed to fetch|network|load failed/i.test(m)||((c==='captcha_failed'||/captcha/i.test(m))&&ms>=8000); };
 const cfTunggu=async(f,ms)=>{ const t=Date.now(); while(Date.now()-t<ms){ if(window.cfAda&&cfAda(f)) return true; await new Promise(r=>setTimeout(r,250)); } return false; };
 async function cekAkun(email,pw,f){
@@ -10451,8 +10455,9 @@ async function daftar(fd,data,f){
     cfSelesai(f);                                          /* berhasil, gagal, maupun timeout: minta token baru */
     const ms=Date.now()-t0;
     if(r.error){ if(takPasti(r.error,ms)){ pendTulis({email,ts:Date.now()}); return err(MSG_TAKPASTI); } return err(pesan(r.error)); }
-    pendTulis(null);
-    AUTH_TAB='login'; render(); toast('Periksa Gmail untuk mengonfirmasi akun, lalu masuk.');
+    pendTulis(null); Object.keys(REGD).forEach(k=>delete REGD[k]);
+    AUTH_TAB='login'; render();
+    openModal('Pendaftaran berhasil',`<p>Email konfirmasi dikirim ke <b>${esc(email)}</b>. Buka Gmail (cek juga folder Spam), klik tautan konfirmasi, lalu masuk di halaman ini.${data&&data.boot_token?'':' Setelah itu akun menunggu verifikasi Sekretaris.'}</p><div class="row"><button class="btn btn-w" data-act="close">Mengerti</button></div>`);
   } finally{ mendaftar=false; }
 }
 FORM.register=(fd,f)=>{ const bidang=T(fd.get('bidang')), roleReq=T(fd.get('jabatan')); const e=checkReg(T(fd.get('nama')),T(fd.get('email')).toLowerCase(),bidang,roleReq); if(e) return err(e); return sekali(f,()=>daftar(fd,{bidang:bidang==='PH'?'':bidang,roleReq},f)); };
