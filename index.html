@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="google-site-verification" content="OeLvT582ZvMVeHpNN3Tc0dVoPCcKcO6PdhANAKtCklw">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://accounts.google.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://hofqhvgcuuzudremrjcp.supabase.co; media-src 'self' data: blob: https://hofqhvgcuuzudremrjcp.supabase.co; connect-src 'self' https: blob: data: https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-src https://www.google.com https://maps.google.com https://challenges.cloudflare.com; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>IMMFlow FPH · IMM Fakultas Pendidikan dan Humaniora UMY</title>
@@ -1149,21 +1149,58 @@ function render(){
   if(nb){ nb.scrollTop=st; const on=nb.querySelector('.nav-item.on'); if(on&&location.hash!==lastHash){ const a=on.getBoundingClientRect(), b=nb.getBoundingClientRect(); if(a.top<b.top) nb.scrollTop-=b.top-a.top; else if(a.bottom>b.bottom) nb.scrollTop+=a.bottom-b.bottom; } }
   if(location.hash!==lastHash){ window.scrollTo({top:0,left:0,behavior:'instant'}); lastHash=location.hash; }
 }
+/* Tahap 36 · pembaruan latar tidak membangun ulang halaman bila isinya sama; peta footer Ruang Riuh tidak dimuat ulang.
+   Nilai yang berubah tiap render (cap waktu form komentar, name="t0") diabaikan saat membandingkan. */
+const APP_VOL=/(name="t0" value=")\d+(")/g;
+function appKeepFooter(app,H){
+  try{
+    const old=app.querySelector('#rrFooter'); if(!old||!old.querySelector('iframe')) return false;
+    const t=document.createElement('template'); t.innerHTML=H;
+    const nw=t.content.querySelector('#rrFooter'); if(!nw||nw.outerHTML!==old.outerHTML) return false;
+    const sig=n=>n.nodeName+'|'+(n.id||'')+'|'+(n.className&&n.className.baseVal===undefined?n.className:'');
+    const anc=[]; for(let o=old;o!==app;o=o.parentNode){ if(!o.parentNode) return false; anc.unshift(o); }
+    const lv=[]; let po=app, pn=t.content;
+    for(const oc of anc){
+      const same=[...po.childNodes].filter(x=>x.nodeType===1&&sig(x)===sig(oc)), ord=same.indexOf(oc);
+      const nc=[...pn.childNodes].filter(x=>x.nodeType===1&&sig(x)===sig(oc))[ord];
+      if(!nc) return false;
+      lv.push([po,pn,oc,nc]); po=oc; pn=nc;
+    }
+    if(po!==old||pn!==nw) return false;
+    lv.forEach(([a,b,oc,nc])=>{
+      [...a.childNodes].forEach(x=>{ if(x!==oc) a.removeChild(x); });
+      const nb=[...b.childNodes], ni=nb.indexOf(nc);
+      nb.slice(0,ni).forEach(x=>a.insertBefore(x,oc)); nb.slice(ni+1).forEach(x=>a.appendChild(x));
+      if(a!==app&&a.nodeType===1&&b.nodeType===1){
+        [...a.attributes].forEach(x=>{ if(!b.hasAttribute(x.name)) a.removeAttribute(x.name); });
+        [...b.attributes].forEach(x=>{ if(a.getAttribute(x.name)!==x.value) a.setAttribute(x.name,x.value); });
+      }
+    });
+    return true;
+  }catch(e){ return false; }
+}
+function applyApp(app,H){
+  const Hn=H.replace(APP_VOL,'$1$2');
+  if(window.IMM_BG&&app.__h===Hn){ return; }
+  const kept=!!window.IMM_BG&&app.__h!=null&&appKeepFooter(app,H);
+  if(!kept) app.innerHTML=H;
+  app.__h=Hn;
+}
 function renderCore(){
   if(!window.IMM_BG&&location.hash!==lastHash) document.body.classList.remove('drawer-open');
   const r=route(), app=$('#app');
   if(!ME){
-    if(r.page==='hadir') app.innerHTML=publicShell(viewHadir(),'hadir');
-    else if(r.page==='forum') app.innerHTML=publicShell(VIEWS.forum(r.param),'forum');
-    else if(r.page==='berita') app.innerHTML=publicShell(VIEWS.berita(r.param),'berita');
-    else app.innerHTML=viewLanding();
+    if(r.page==='hadir') applyApp(app,publicShell(viewHadir(),'hadir'));
+    else if(r.page==='forum') applyApp(app,publicShell(VIEWS.forum(r.param),'forum'));
+    else if(r.page==='berita') applyApp(app,publicShell(VIEWS.berita(r.param),'berita'));
+    else applyApp(app,viewLanding());
     return;
   }
   if(ME.status==='menunggu'){
-    app.innerHTML=r.page==='berita'?publicShell(VIEWS.berita(r.param),'berita'):publicShell(viewGate(),'gate');
+    applyApp(app,r.page==='berita'?publicShell(VIEWS.berita(r.param),'berita'):publicShell(viewGate(),'gate'));
     return;
   }
-  if(r.page==='hadir'){ app.innerHTML=appShell('presensi',viewHadir()); return; }
+  if(r.page==='hadir'){ app.innerHTML=appShell('presensi',viewHadir()); app.__h=null; return; }
   let page=PAGES[r.page]?r.page:'dashboard';
   if(ME.status==='demisioner'&&!['berita','notif','arsip'].includes(page)) page='berita';
   if(location.hash!=='#/'+page+(r.param&&page==='bidang'?'/'+encodeURIComponent(r.param):'')){
@@ -1171,7 +1208,7 @@ function renderCore(){
   }
   const content=can.page(ME,page)?VIEWS[page](r.param):deniedView(page);
   const banner=ME.status==='demisioner'?`<div class="alert">Akun demisioner. Anda dapat membaca Ruang Riuh, notifikasi, dan Arsip periode sebelumnya (hanya baca). Informasi internal periode aktif tidak dapat diakses.</div>`:'';
-  { const H=appShell(page,banner+content); if(!(window.IMM_BG&&app.__h===H)) app.innerHTML=H; app.__h=H; }
+  applyApp(app,appShell(page,banner+content));
 }
 function deniedView(page){
   const adm=PAGES[page]&&PAGES[page].adm;
@@ -3818,9 +3855,9 @@ VIEWS.tugas=()=>{ const u=ME, items=DB.tugas.slice().sort((a,b)=>a.deadline-b.de
 MODALS.tugasRekap=d=>{ const t=DB.tugas.find(x=>x.id===d.id); if(!t||!canGrade(ME,t)) return {t:'Rekap tugas',h:'<p class="muted">Hanya pembuat tugas atau pengelola bidang yang dapat melihat rekap ini.</p>'};
   const ids=allIds(t), order={'Sudah dikumpulkan':0,'Sudah dinilai':1,'Sedang dikerjakan':2,'Belum dikerjakan':3}, rows=ids.map(id=>({id,st:stOf(t,id),k:subOf(t,id)})).sort((a,b)=>order[a.st]-order[b.st]||nameOf(a.id).localeCompare(nameOf(b.id)));
   const got=rows.filter(r=>r.k).length, ok=rows.filter(r=>r.k&&r.k.nilai!=null).length, ex=s=>esc(String(s||'').replace(/\s+/g,' ').slice(0,70))+(String(s||'').length>70?'…':'');
-  const body=rows.map(r=>`<tr><td><b>${esc(nameOf(r.id))}</b></td><td><span class="badge ${r.st==='Sudah dinilai'?'b-ok':''}">${r.st}</span></td><td>${r.k?fmt(r.k.ts):'-'}</td><td>${r.k?(ex(r.k.teks)||'')+(r.k.file?` <small>[${esc(r.k.file.name)}]</small>`:''):'-'}</td><td>${r.k&&r.k.nilai!=null?'<b>'+r.k.nilai+'</b>':'-'}</td><td>${r.k&&r.k.nilai!=null?ex(r.k.catatan)||'-':'-'}</td><td>${r.k?`<button class="btn btn-b sm" data-m="jawab" data-t="${t.id}" data-u="${r.id}">${r.k.nilai!=null?'Lihat / ubah':'Buka & nilai'}</button>`:''}</td></tr>`).join('');
+  const body=rows.map(r=>`<tr><td data-l="Nama" class="rk-n"><b>${esc(nameOf(r.id))}</b></td><td data-l="Status" class="rk-s"><span class="badge ${r.st==='Sudah dinilai'?'b-ok':''}">${r.st}</span></td><td data-l="Dikumpulkan" class="rk-d">${r.k?fmt(r.k.ts):'-'}</td><td data-l="Jawaban" class="rk-t">${r.k?(ex(r.k.teks)||'')+(r.k.file?` <small>[${esc(r.k.file.name)}]</small>`:''):'-'}</td><td data-l="Nilai" class="rk-v">${r.k&&r.k.nilai!=null?'<b>'+r.k.nilai+'</b>':'-'}</td><td data-l="Evaluasi" class="rk-t">${r.k&&r.k.nilai!=null?ex(r.k.catatan)||'-':'-'}</td><td class="rk-a">${r.k?`<button class="btn btn-b sm" data-m="jawab" data-t="${t.id}" data-u="${r.id}">${r.k.nilai!=null?'Lihat / ubah':'Buka & nilai'}</button>`:''}</td></tr>`).join('');
   return {t:'Rekap: '+t.judul,h:`<div class="stack"><div class="row start" style="flex-wrap:wrap"><span class="badge">${ids.length} sasaran</span><span class="badge">${got} sudah mengumpulkan</span><span class="badge">${ids.length-got} belum</span><span class="badge b-ok">${ok} sudah dinilai</span><span class="badge ${t.status==='Sudah dinilai'?'b-ok':''}">Status tugas: ${esc(t.status||TUGAS_ST[0])}</span></div>
-  <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nama</th><th>Status</th><th>Dikumpulkan</th><th>Jawaban</th><th>Nilai</th><th>Evaluasi</th><th></th></tr></thead><tbody>${body||'<tr><td colspan="7">Belum ada sasaran tugas.</td></tr>'}</tbody></table></div>
+  <div class="tbl-wrap"><table class="tbl rk-nilai"><thead><tr><th>Nama</th><th>Status</th><th>Dikumpulkan</th><th>Jawaban</th><th>Nilai</th><th>Evaluasi</th><th></th></tr></thead><tbody>${body||'<tr class="rk-kosong"><td colspan="7">Belum ada sasaran tugas.</td></tr>'}</tbody></table></div>
   <button class="btn btn-w wide" data-act="tugasDinilai" data-id="${t.id}">Tandai tugas sudah dinilai</button><p class="fine">Tombol aktif jika seluruh jawaban yang masuk sudah diberi nilai.</p></div>`}; };
 MODALS.jawab=d=>{ const t=DB.tugas.find(x=>x.id===d.t), k=t&&subOf(t,d.u); if(!k||!canGrade(ME,t)) return {t:'Jawaban',h:'<p class="muted">Tidak tersedia.</p>'};
   return {t:'Jawaban: '+nameOf(d.u),h:`<div class="stack"><small>${esc(t.judul)} · dikumpulkan ${fmt(k.ts)}</small><div class="glass card" style="padding:12px;white-space:pre-wrap;max-height:40vh;overflow:auto">${esc(k.teks||'(tanpa jawaban teks)')}</div>${k.file?`<button class="pill" data-act="dlfile" data-t="${t.id}" data-u="${d.u}">Unduh file: ${esc(k.file.name)} (${(k.file.size/1048576).toFixed(1)} MB)</button>`:''}
@@ -10552,13 +10589,14 @@ setTimeout(muatFooter,1500); setInterval(()=>{ if(!document.hidden) muatFooter()
     if(scrollY!==r.y||scrollX!==r.x) scrollTo({top:r.y,left:r.x,behavior:'instant'}); };
   const asli=render;
   render=function(){
-    const halamanSama=location.hash===lastHash&&!!ME&&lm===ME.id+ME.status;
+    const kM=()=>ME?ME.id+ME.status:'tamu';
+    const halamanSama=location.hash===lastHash&&lm===kM();
     const latar=halamanSama&&Date.now()-act>800;
     if(latar){ if(!aman()){ tunda=true; return; } window.IMM_BG=true; } else window.IMM_BG=false;
     const r=halamanSama?rekam():null;
     try{ return asli.apply(this,arguments); }
     finally{
-      window.IMM_BG=false; lm=ME?ME.id+ME.status:'';
+      window.IMM_BG=false; lm=kM();
       if(r){ try{ pulih(r); }catch(e){ console.error(e); }
         const app=document.getElementById('app');
         try{ document.getAnimations().forEach(a=>{ if(!(window.CSSAnimation&&a instanceof CSSAnimation)) return; const t=a.effect&&a.effect.target; if(!t||!app.contains(t)) return;
@@ -10626,5 +10664,106 @@ html body :is(.sp-logo,.logo.big,.w-ico,.dot,.dot2,.rec-dot,.cf-rec .rec-dot,.fl
 }
 @media(prefers-reduced-motion:reduce){html body *{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
 </style>
+<style id="tahap-36">
+/* Tahap 36 · perbaikan tampilan: tanpa kedutan, teks terbaca, rapi di HP, chat tidak tertutup keyboard. Hanya gaya dan penanganan viewport; fungsi tidak diubah. */
+
+/* 1. Kedutan footer/peta dan komentar Ruang Riuh */
+.rrf{contain:layout style}
+.rrf-map{contain:layout paint style;transform:translateZ(0);min-height:168px}
+.rrf-map iframe{min-height:100%}
+.rr-read>#kmtBox{overflow-anchor:none;overscroll-behavior:contain;isolation:isolate}
+.rr-read,.rr-read>.rr-art{overflow-anchor:none}
+@media(max-width:600px){.rrf-map{min-height:200px}}
+
+/* 2. Teks tetap terbaca: tabel lebar digulir ke samping, bukan dipadatkan; badge dan tombol tidak patah */
+html body :is(.tbl th){white-space:nowrap}
+html body .tbl :is(.badge,.btn,.pill,time){white-space:nowrap}
+html body :is(.tbl-wrap,#modal .tbl-wrap){overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+html body :is(.tbl-wrap>.tbl,#modal .tbl){width:max-content;min-width:100%}
+html body :is(.tbl-wrap>.tbl,#modal .tbl) td{max-width:320px;overflow-wrap:break-word;word-break:normal}
+html body .tbl td{hyphens:none}
+/* Rekap nilai tugas */
+html body .rk-nilai td.rk-n{min-width:120px}
+html body .rk-nilai :is(td.rk-s,td.rk-d,td.rk-v,td.rk-a){white-space:nowrap}
+html body .rk-nilai td.rk-t{min-width:180px;max-width:300px;white-space:normal;overflow-wrap:break-word;word-break:normal}
+html body .rk-nilai td.rk-v{text-align:center}
+/* judul kartu, lencana, dan tombol pendek tidak boleh patah huruf demi huruf */
+html body :is(.badge,.pill,.chip,.btn.sm){word-break:keep-all;overflow-wrap:normal}
+html body .badge{max-width:100%}
+
+@media(max-width:720px){
+  /* 3. Rekap nilai di HP: tiap baris menjadi kartu berlabel */
+  html body .rk-nilai{width:100%!important;min-width:0!important;border-collapse:separate;border-spacing:0}
+  html body .rk-nilai thead{display:none}
+  html body .rk-nilai,html body .rk-nilai tbody,html body .rk-nilai tr,html body .rk-nilai td{display:block;width:100%}
+  html body .rk-nilai tr{border:1px solid var(--ln,rgba(128,128,128,.28));border-radius:14px;padding:6px 12px;margin:0 0 10px}
+  html body .rk-nilai td{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0!important;max-width:none!important;padding:7px 0!important;border:0!important;border-bottom:1px solid var(--ln,rgba(128,128,128,.16))!important;text-align:right;white-space:normal!important;background:none!important}
+  html body .rk-nilai td:last-child{border-bottom:0!important}
+  html body .rk-nilai td[data-l]::before{content:attr(data-l);flex:none;font-weight:600;font-size:12.5px;color:var(--sb,var(--muted,#64748b));text-align:left}
+  html body .rk-nilai td.rk-n{display:block;text-align:left;font-size:15px}
+  html body .rk-nilai td.rk-n::before{content:none}
+  html body .rk-nilai td.rk-s .badge{white-space:normal;text-align:right}
+  html body .rk-nilai td.no{display:none}
+  html body .rk-nilai td.rk-t{display:block;text-align:left}
+  html body .rk-nilai td.rk-t::before{display:block;margin-bottom:2px}
+  html body .rk-nilai td.rk-a{display:block}
+  html body .rk-nilai td.rk-a:empty{display:none}
+  html body .rk-nilai td.rk-a .btn{width:100%;justify-content:center}
+  html body .rk-nilai tr.rk-kosong td{display:block;text-align:left}
+  /* modal: lebar penuh layar, isi tidak terpotong */
+  html body :is(.modal,.sheet,[role=dialog]){max-width:100%}
+  html body #modal :is(.row,.row.start){flex-wrap:wrap}
+  /* baris isian + tombol turun rapi, bukan menyempit */
+  html body .row.start:has(>input,>select,>textarea){flex-wrap:wrap}
+  html body .row.start>:is(input,select,textarea){flex:1 1 100%;min-width:0}
+  html body .row>.btn{flex:0 1 auto}
+  html body :is(.ph,.pagehead){flex-wrap:wrap;gap:8px}
+  html body :is(.ph,.pagehead)>*{min-width:0}
+  html body .glass.card{padding-inline:clamp(12px,4vw,18px)}
+  html body :is(h1,h2,h3){overflow-wrap:break-word}
+  html body :is(.stats,.grid.c2,.grid.c3,.grid.c4){grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+}
+
+/* 4. Chat Flow di HP: layar mengikuti area yang terlihat (di atas keyboard) dan daftar pesan tetap tampak */
+@media(max-width:860px){
+  html body.on-chat .cf20{min-height:0!important;top:var(--vvt,0px);bottom:auto;height:var(--vvh,100dvh)!important;max-height:var(--vvh,100dvh)}
+  html body.on-chat .cf20 :is(.cf-room,.cf-pane){min-height:0;height:100%}
+  html body.on-chat .cf20 .cf-room{overflow:hidden}
+  html body.on-chat .cf20 .cf-sc{flex:1 1 0;min-height:72px}
+  html body.on-chat .cf20 :is(.cf-rh,.cf-comp,.cf-rb,.cf-pin,.cf-off,.cf-ms,.cf-sel,.cf-rec){flex:none}
+  html.kb-open body.on-chat .cf20 :is(.cf-off,.cf-pin){display:none}
+  html.kb-open body.on-chat .cf20 .cf-rh{padding-top:6px;padding-bottom:6px}
+  html.kb-open body.on-chat .cf20 .cf-comp{padding-bottom:6px}
+  html.kb-open body.on-chat .cf20 .cf-pop{max-height:calc(var(--vvh,100dvh)*.32)}
+  html.kb-open .cf-sv,html.kb-open .cf-cam{inset:auto;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100dvh)}
+  html.kb-open .cf-sv .vw{max-height:30%}
+  html.kb-open body.on-chat{overflow:hidden}
+}
+@media(max-width:720px){
+  html.kb-open :is(.modal,.sheet,[role=dialog]){max-height:calc(var(--vvh,100dvh) - 12px)}
+}
+</style>
+<script id="tahap36-kb">
+/* Tahap 36 · ikuti area layar yang benar-benar terlihat saat keyboard HP terbuka (iOS tidak mengecilkan layar, hanya visualViewport). */
+(()=>{
+  const vv=window.visualViewport, root=document.documentElement; if(!vv) return;
+  let raf=0, kbLama=false, base=Math.max(innerHeight,vv.height), bw=innerWidth;
+  const isiTeks=()=>{ const a=document.activeElement; return !!a&&(a.isContentEditable||/^(TEXTAREA|INPUT)$/.test(a.tagName)&&!/^(checkbox|radio|button|submit|file|range|color)$/.test(a.type||'')); };
+  const ke=()=>{ const s=document.getElementById('chatScroll'); if(s){ s.style.scrollBehavior='auto'; s.scrollTop=s.scrollHeight; } };
+  const upd=()=>{ cancelAnimationFrame(raf); raf=requestAnimationFrame(()=>{
+    const h=Math.round(vv.height), t=Math.max(0,Math.round(vv.offsetTop));
+    root.style.setProperty('--vvh',h+'px'); root.style.setProperty('--vvt',t+'px');
+    if(innerWidth!==bw){ bw=innerWidth; base=Math.max(innerHeight,vv.height); }
+    if(!isiTeks()) base=Math.max(base,innerHeight,vv.height);
+    const kb=isiTeks()&&innerWidth<=860&&(base-h>110);
+    if(kb!==kbLama){ kbLama=kb; root.classList.toggle('kb-open',kb); }
+    if(kb&&document.body.classList.contains('on-chat')){ if(window.scrollY||window.scrollX) scrollTo(0,0); ke(); }
+  }); };
+  vv.addEventListener('resize',upd); vv.addEventListener('scroll',upd);
+  addEventListener('focusin',()=>{ setTimeout(upd,50); setTimeout(upd,350); });
+  addEventListener('focusout',()=>{ setTimeout(upd,120); });
+  upd();
+})();
+</script>
 </body>
 </html>
