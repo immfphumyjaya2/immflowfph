@@ -3517,6 +3517,7 @@ function archResetLive(){
 function archDeepFreeze(o){ if(o&&typeof o==='object'&&!Object.isFrozen(o)){ Object.freeze(o); Object.values(o).forEach(archDeepFreeze); } return o; }
 {const _ap=applyPeriode; applyPeriode=function(fd){
   if(ARCHV.on) return toast('Keluar dari tampilan arsip terlebih dahulu.','err');
+  if(window.IMM_ARSIP_SERVER) return toast('Pergantian periode kini lewat tombol Arsip Semua Data Periode di menu Arsip, agar tersimpan di server.','info');
   const lama=DB.periode.nama, n=T(fd.get('nama')).toLowerCase();
   if(n&&(n===String(lama).toLowerCase()||DB.periode.arsip.some(a=>String(a.nama).toLowerCase()===n))) return toast('Nama periode sudah dipakai. Gunakan nama periode lain.','err');
   let snap; try{ snap=archSnapshot(); }catch(e){ console.error(e); return toast('Pengarsipan dibatalkan: data periode tidak dapat disalin dengan aman. Tidak ada data yang diubah.','err'); }
@@ -3532,7 +3533,8 @@ function archDeepFreeze(o){ if(o&&typeof o==='object'&&!Object.isFrozen(o)){ Obj
   toast('Periode '+lama+' diarsipkan. Periode '+DB.periode.nama+' dimulai dengan data kosong.');
 }; }
 /* Daftar arsip: setiap periode dapat dibuka dalam tampilan hanya baca dengan struktur menu yang sama */
-const archCnt=a=>{ const d=a.data||{}, n=k=>(d[k]||[]).length, tx=(d.kas&&d.kas.tx)||[];
+const archCnt=a=>{ if(a.ringkas){ const r=a.ringkas; return [['Anggota',r.anggota],['Kegiatan',r.kegiatan],['Program kerja',r.proker],['Tugas',r.tugas],['Kepanitiaan',r.panitia],['Sesi presensi',r.sesi],['Ruang Bidang',r.bidang],['Transaksi kas',r.kas],['Surat',r.surat]]; }
+  const d=a.data||{}, n=k=>(d[k]||[]).length, tx=(d.kas&&d.kas.tx)||[];
   const sr=(window.IMMSurat&&IMMSurat.hitung)?IMMSurat.hitung(a.nama):{masuk:0,keluar:0,req:0};
   return [['Anggota',(d.users||a.anggota||[]).length],['Kegiatan',n('kegiatan')],['Program kerja',n('proker')],['Tugas',n('tugas')],['Kepanitiaan',n('panitia')],['Sesi presensi',n('sesi')],['Ruang Bidang',n('pengumuman')+n('galeri')],['Transaksi kas',tx.length],['Surat',sr.masuk+sr.keluar+sr.req]]; };
 /* v48 · navigasi periode: periode aktif + seluruh arsip, bisa berpindah langsung tanpa kembali ke periode aktif */
@@ -7819,6 +7821,7 @@ async function enter(id,idx){
   if(A.on) exit(true);
   const arr=DB.periode.arsip, e=(id&&arr.find(x=>x.id===id))||arr[Number(idx)];
   if(!e) return toast('Arsip tidak ditemukan.','err');
+  if(e.srv&&!e.data){ let g=null; try{ g=window.IMM_ARSIP_FETCH?await window.IMM_ARSIP_FETCH(e.id):null; }catch(x){} if(!g) return toast('Arsip gagal dimuat dari server. Periksa koneksi lalu coba lagi.','err'); e.data=g; }
   if(e.sha&&!A._ok[e.id]){ const h=await shaOf(JSON.stringify(e.data)); if(h&&h!==e.sha){ try{ secLog('arsip_integritas_gagal',e.nama); }catch(x){} return toast('Arsip gagal diverifikasi: isinya berbeda dari saat diarsipkan. Arsip tidak dibuka.','err'); } if(h) A._ok[e.id]=1; }
   try{ if(window.IMMX&&IMMX.persist) await IMMX.persist(); }catch(x){}
   if(A.on) return;
@@ -8670,20 +8673,26 @@ ACT.impAct=G(function impAct(d,el){ const o=IMP.act[d.id]=IMP.act[d.id]||{}, f=d
 ACT.impDec=G(function impDec(d,el){ if(el.value==='') delete IMP.dec[d.k]; else IMP.dec[d.k]=el.value; render(); });
 ACT.impVf=G(function impVf(d){ IMP.vf=d.v==='semua'?'semua':'perlu'; render(); });
 ACT.impContoh=G(function impContoh(d){ if(d.t==='matriks') dl('Contoh-Impor-Presensi-Matriks.csv',csvOf([['Nama','Bidang','Rapat Pleno 1 (12/10/2025)','Diskusi Kader (19/10/2025)','Bakti Sosial (26/10/2025)'],['Contoh Nama Satu','Kader','✓','✓',''],['Contoh Nama Dua','Medkom','✓','','✓']])); else dl('Contoh-Impor-Presensi-Daftar.csv',csvOf([['Nama','Email','Bidang','Kegiatan','Tanggal','Waktu'],['Contoh Nama Satu','satu@contoh.id','Kader','Rapat Pleno 1','12/10/2025','19:30'],['Contoh Nama Dua','','Medkom','Rapat Pleno 1','12/10/2025','19:30']])); });
-ACT.impAsli=G(function impAsli(d){ const b=DB.presensiImpor.find(x=>x.id===d.id); if(!b||!b.raw) return toast('Data asli tidak tersedia.','err'); dl('Data-Asli-'+String(b.file).replace(/[^\w.-]+/g,'_').replace(/\.(xlsx|csv|tsv|txt)$/i,'')+'.csv',csvOf(b.raw)); });
+ACT.impAsli=G(async function impAsli(d){ const b=DB.presensiImpor.find(x=>x.id===d.id); if(b&&!b.raw&&b.adaRaw&&window.IMM_IMPOR_SERVER){ try{ const r=await window.IMM_IMPOR_SERVER.raw(b.id); if(r) b.raw=r; }catch(e){} } if(!b||!b.raw) return toast('Data asli tidak tersedia.','err'); dl('Data-Asli-'+String(b.file).replace(/[^\w.-]+/g,'_').replace(/\.(xlsx|csv|tsv|txt)$/i,'')+'.csv',csvOf(b.raw)); });
 ACT.impUndo=G(function impUndo(d){ const b=DB.presensiImpor.find(x=>x.id===d.id); if(!b||b.status!=='aktif') return;
   askConfirm('Batalkan impor "'+b.file+'"? Kehadiran dan sesi yang dibuat oleh impor ini dihapus, dan persentase dihitung ulang. Data lain tidak berubah.',()=>{ if(!canImp(ME)) return;
+    if(window.IMM_IMPOR_SERVER){ window.IMM_IMPOR_SERVER.batal(b.id).then(r=>{ if(r.error) return toast('Gagal membatalkan impor: '+r.error,'err'); try{ window.secLog('impor_presensi_batal',b.file); }catch(e){} render(); toast(`Impor dibatalkan: ${r.data.kehadiran} kehadiran dan ${r.data.sesi} sesi dihapus.`); }); return; }
     let rm=0, ss=0; DB.sesi=DB.sesi.filter(s=>{ if(s.imp&&s.imp.batch===b.id){ ss++; return false; } return true; });
     DB.sesi.forEach(s=>{ const n=s.hadir.length; s.hadir=s.hadir.filter(h=>h.imp!==b.id); rm+=n-s.hadir.length; });
     b.status='dibatalkan'; b.undoTs=Date.now(); b.undoBy=ME.nama; try{ window.secLog('impor_presensi_batal',b.file); }catch(e){} render(); toast(`Impor dibatalkan: ${rm} kehadiran dan ${ss} sesi dihapus.`); }); });
-ACT.impGo=G(function impGo(){ if(IMP.busy) return; const Pl=plan(); if(!Pl||Pl.err) return toast((Pl&&Pl.err&&Pl.err[0])||'Data belum lengkap.','err'); IMP.busy=true;
-  try{ const bid=uid(), nowT=Date.now(), made=new Map(), ruang=IMP.opt.ruang?[...Pl.roster]:null; let tambah=0;
+ACT.impGo=G(async function impGo(){ if(IMP.busy) return; const Pl=plan(); if(!Pl||Pl.err) return toast((Pl&&Pl.err&&Pl.err[0])||'Data belum lengkap.','err'); IMP.busy=true;
+  try{ const bid=uid(), nowT=Date.now(), made=new Map(), baruIds=new Set(), tamb=[], ruang=IMP.opt.ruang?[...Pl.roster]:null; let tambah=0;
     const target=a=>{ if(a.map!=='new'){ const ex=DB.sesi.find(s=>s.id===a.map); if(ex) return ex; } if(made.has(a.id)) return made.get(a.id);
       const s={id:uid(),judul:a.nama,bidang:IMP.opt.bidang,kategori:IMP.opt.kategori,kode:'IMP-'+uid().toUpperCase(),deadline:toMs(a.tgl,a.wkt),owner:ME.id,hadir:[],tamu:[],dibuat:toMs(a.tgl,a.wkt),kegiatanId:null,periode:IMP.opt.periode||DB.periode.nama,imp:{batch:bid,sumber:IMP.sumber,...(ruang?{ruang}:{})}};
-      DB.sesi.push(s); made.set(a.id,s); return s; };
-    Pl.adds.forEach(x=>{ const s=target(x.a); if(s.hadir.some(h=>h.userId===x.uid)) return; s.hadir.push({userId:x.uid,ts:x.r.ts||s.deadline,imp:bid}); tambah++; });
+      if(!window.IMM_IMPOR_SERVER) DB.sesi.push(s); made.set(a.id,s); baruIds.add(s.id); return s; };
+    Pl.adds.forEach(x=>{ const s=target(x.a); if(s.hadir.some(h=>h.userId===x.uid)) return; const hd={userId:x.uid,ts:x.r.ts||s.deadline,imp:bid}; s.hadir.push(hd); if(!baruIds.has(s.id)) tamb.push({sesi:s.id,...hd}); tambah++; });
     let raw=IMP.raw.map(r=>r.slice()); if(JSON.stringify(raw).length>1500000) raw=raw.slice(0,1000);
-    DB.presensiImpor.push({id:bid,ts:nowT,by:ME.id,byNama:ME.nama,file:IMP.fname,sumber:IMP.sumber,periode:IMP.opt.periode,status:'aktif',tambah,sesiBaru:[...made.values()].map(s=>s.id),gabung:new Set(Pl.adds.filter(x=>x.ex).map(x=>x.ex.id)).size,raw});
+    const batch={id:bid,ts:nowT,by:ME.id,byNama:ME.nama,file:IMP.fname,sumber:IMP.sumber,periode:IMP.opt.periode,status:'aktif',tambah,sesiBaru:[...made.values()].map(s=>s.id),gabung:new Set(Pl.adds.filter(x=>x.ex).map(x=>x.ex.id)).size,raw};
+    if(window.IMM_IMPOR_SERVER){
+      const sr=await window.IMM_IMPOR_SERVER.simpan(batch,[...made.values()],tamb);
+      await window.IMM_IMPOR_SERVER.muat();
+      if(sr.error){ IMP.busy=false; render(); return toast('Impor dibatalkan, tidak ada data yang diubah. '+sr.error,'err'); }
+    } else DB.presensiImpor.push(batch);
     try{ window.secLog('impor_presensi',IMP.fname+': '+tambah+' kehadiran'); }catch(e){}
     const n=Pl.affected; IMP.raw=[]; IMP.fname=''; IMP.sheets=[]; IMP.dec={}; IMP.act={}; IMP.busy=false; render();
     toast(`Impor selesai: ${tambah} kehadiran dari ${n} anggota. Persentase keaktifan diperbarui.`);
@@ -8750,6 +8759,16 @@ async function arsipSemua(nama,naik,mgr){
     const snap=archSnapshot();
     const miss=verify(snap); if(miss.length) throw new Error('Verifikasi snapshot gagal pada: '+miss.join(', ')+'.');
     const h=await sha(JSON.stringify(snap));
+    if(window.IMM_ARSIP_SERVER){
+      const sr=await window.IMM_ARSIP_SERVER(n,naik,mgr,snap,h);
+      if(!sr||sr.error){ BUSY=false; try{ secLog('arsip_semua_gagal',lama); }catch(x){} return toast('Pengarsipan dibatalkan, data periode aktif tidak diubah. '+((sr&&sr.error)||'Server tidak menjawab.'),'err'); }
+      /* server sudah mengarsipkan dan mengosongkan data periode: bersihkan salinan lokal lalu muat ulang dari server */
+      try{ if(window.IMMSurat&&IMMSurat.arsipkan) IMMSurat.arsipkan(lama); }catch(x){ console.error(x); }
+      try{ archResetLive(); DB.bidangInfo={}; }catch(x){ console.error(x); }
+      try{ await window.IMM_ARSIP_RELOAD(); }catch(x){ console.error(x); }
+      try{ secLog('arsip_semua',lama+' → '+n); }catch(x){}
+      BUSY=false; closeModal(); render();
+      return toast('Seluruh data periode '+lama+' diarsipkan di server. Periode '+n+' dimulai dari awal.'); }
     entry={id:uid(),nama:lama,tanggal:now(),by:ME.id,v:2,ro:true,data:snap,sha:h,anggota:DB.users.filter(u=>u.status!=='menunggu').map(u=>({nama:u.nama,role:u.role,bidang:u.bidang,kader:u.kader,status:u.status}))};
     DB.periode.arsip.unshift(entry); archDeepFreeze(entry);
     if(entry.sha){ const h2=await sha(JSON.stringify(DB.periode.arsip[0].data)); if(h2!==entry.sha) throw new Error('Hash arsip tidak cocok setelah disimpan.'); }
@@ -9716,7 +9735,7 @@ async function muat(id){
   const u=DB.users.find(x=>x.id===id);
   if(admin(u)){ const w=await sb.rpc('list_pending'); if(w.error) throw w.error;
     w.data.forEach(r=>{ const x=DB.users.find(y=>y.id===r.id); if(x&&x.reg.mem!=='ditolak'||x&&r.role_disetujui) x.reg={mem:r.role_disetujui?'disetujui':'menunggu',email:r.email_terkonfirmasi?'terkonfirmasi':'belum'}; }); }
-  if(u.status==='aktif'){ await sinkron(); await sinkronSesi(); await sinkronTN(); await Promise.all([muatOrg(),muatSesi(),muatTN(),muatKas(),muatJabatan(),muatForum(),muatBerita(),muatKmt(),muatKiriman(true),muatKol()]); await refreshDash(); await sinkronChat(); await muatChat(true); const p=await sb.rpc('move_data');
+  if(u.status==='aktif'){ await sinkron(); await sinkronSesi(); await sinkronTN(); await Promise.all([muatOrg(),muatSesi(),muatTN(),muatKas(),muatJabatan(),muatForum(),muatBerita(),muatKmt(),muatKiriman(true),muatKol(),muatPeriode()]); await refreshDash(); await sinkronChat(); await muatChat(true); const p=await sb.rpc('move_data');
     if(!p.error&&p.data) DB.pindah=p.data.map(x=>({id:x.id,userId:x.user_id,dari:x.dari,ke:x.ke,alasan:x.alasan,status:x.status,ts:Date.parse(x.ts)})); }
   return u;
 }
@@ -10278,6 +10297,43 @@ const tunggu=setInterval(async()=>{
   if(s) await masuk(s.user.id); else { await muatForum(); await muatBerita(); await muatKmt(); await muatKol(); render(); }
   if(pulih) openModal('Kata sandi baru','<form data-form="sandiBaru" class="stack"><label>Kata sandi baru<input name="pw" type="password" minlength="8" required autocomplete="new-password"></label><label>Ulangi<input name="pw2" type="password" minlength="8" required autocomplete="new-password"></label><button class="btn btn-w wide" type="submit">Simpan</button></form>');
 },200);
+/* Tahap 26: periode dan arsip periode ke server (periode_data, periode_arsip_get, periode_arsipkan) */
+let prSibuk=false;
+async function muatPeriode(){
+  if(prSibuk||!ME||ARCHV.on||(ME.status!=='aktif'&&ME.status!=='demisioner')) return false; prSibuk=true;
+  try{ const r=await sb.rpc('periode_data'); if(r.error||!r.data||typeof r.data.nama!=='string'||!Array.isArray(r.data.arsip)) return false;
+    const lama=JSON.stringify([DB.periode.nama,(DB.periode.arsip||[]).map(a=>a.id)]);
+    const ada=new Map((DB.periode.arsip||[]).map(a=>[a.id,a]));
+    const srv=r.data.arsip.map(a=>{ const o=ada.get(a.id); return o&&o.data?Object.assign({},a,{data:o.data}):a; });
+    const lokal=(DB.periode.arsip||[]).filter(a=>!a.srv&&!srv.some(x=>x.id===a.id));
+    DB.periode={nama:r.data.nama,arsip:srv.concat(lokal)};
+    return lama!==JSON.stringify([DB.periode.nama,DB.periode.arsip.map(a=>a.id)]);
+  }catch(e){ return false; }finally{ prSibuk=false; }
+}
+window.IMM_ARSIP_FETCH=async id=>{ const r=await sb.rpc('periode_arsip_get',{p_id:id}); return (r.error||!r.data)?null:r.data.data; };
+window.IMM_ARSIP_SERVER=async(nama,naik,mgr,snap,sha)=>{ const r=await sb.rpc('periode_arsipkan',{p_nama:nama,p_naik:naik,p_mgr:mgr,p_snap:snap,p_sha:sha||''}); return r.error?{error:pesan(r.error)}:{ok:true,data:r.data}; };
+window.IMM_ARSIP_RELOAD=async()=>{ await muatPeriode(); await segarkan(); await Promise.all([muatOrg(),muatSesi(),muatTN(),muatKas(),muatForum(),muatKol(),muatImpor()]); };
+const prInit=setInterval(async()=>{ if(!ME) return; clearInterval(prInit); if(await muatPeriode()) render(); },1000);
+setInterval(async()=>{ if(!ME||document.hidden) return; if(await muatPeriode()){ const f=document.activeElement; if($('#modal').hidden&&!(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) render(); } },10000);
+/* Tahap 27: impor presensi lama ke server (impor_data, impor_raw, impor_simpan, impor_batal) */
+let imSibuk=false;
+async function muatImpor(){
+  if(imSibuk||!ME||ME.status!=='aktif'||ARCHV.on||!(ME.role==='sekum'||ME.role==='sekre1')) return false; imSibuk=true;
+  try{ const r=await sb.rpc('impor_data'); if(r.error||!Array.isArray(r.data)) return false;
+    const ada=new Map((DB.presensiImpor||[]).map(x=>[x.id,x]));
+    const k=a=>JSON.stringify((a||[]).map(x=>[x.id,x.status]));
+    const baru=r.data.map(x=>{ const o=ada.get(x.id); return o&&o.raw?Object.assign({},x,{raw:o.raw}):x; });
+    const beda=k(baru)!==k(DB.presensiImpor); DB.presensiImpor=baru; return beda;
+  }catch(e){ return false; }finally{ imSibuk=false; }
+}
+window.IMM_IMPOR_SERVER={
+  simpan:async(batch,baru,tamb)=>{ const r=await sb.rpc('impor_simpan',{p_batch:batch,p_baru:baru,p_tambah:tamb}); return r.error?{error:pesan(r.error)}:{ok:true,data:r.data}; },
+  batal:async id=>{ const r=await sb.rpc('impor_batal',{p_id:id}); if(!r.error){ await muatSesi(); await muatImpor(); } return r.error?{error:pesan(r.error)}:{ok:true,data:r.data}; },
+  raw:async id=>{ const r=await sb.rpc('impor_raw',{p_id:id}); return r.error?null:r.data; },
+  muat:async()=>{ await muatSesi(); await muatImpor(); }
+};
+setInterval(async()=>{ if(!ME||document.hidden) return; if(await muatImpor()){ const f=document.activeElement; if($('#modal').hidden&&!(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))&&/imporpresensi/.test(location.hash)) render(); } },8000);
+const imInit=setInterval(async()=>{ if(!ME) return; clearInterval(imInit); if(await muatImpor()) render(); },1200);
 /* Tahap 23: izin pengelola Ruang Riuh + footer Ruang Riuh ke server (fungsi riuh_izin_*, riuh_footer_*) */
 let izSibuk=false, izAkun=null;
 async function muatIzin(){
