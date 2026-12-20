@@ -3537,7 +3537,7 @@ DB.phRoom=DB.phRoom||[];
 VIEWS.ruangph=()=>{
   const list=DB.phRoom.slice().sort((a,b)=>b.ts-a.ts);
   return pageHead('Ruang Pimpinan Harian','Ruang internal Ketua Umum, Sekretaris Umum, Sekretaris Satu, dan Bendahara Umum. Anggota lain tidak dapat melihatnya.',`<button class="btn btn-w" data-m="phroom">${ic('plus')}Tambah catatan</button>`)+
-  `<div class="list">${list.map(p=>{const mine=p.by===ME.id||ME.role==='ketum';return `<article class="glass card"><div class="row"><span class="badge b-pink">${esc(ROLES[(DB.users.find(x=>x.id===p.by)||{}).role]||'PH')}</span>${mine?`<div class="row start"><button class="icon-btn sm" data-m="phroom" data-id="${p.id}" aria-label="Edit">${ic('edit')}</button><button class="btn btn-g sm" data-m="phShare" data-id="${p.id}">Bagikan${phNAkses(p.id)?' ('+phNAkses(p.id)+')':''}</button><button class="icon-btn sm" data-act="phrDel" data-id="${p.id}" aria-label="Hapus">${ic('trash')}</button></div>`:''}</div><h3 style="margin:10px 0 6px">${esc(p.judul)}</h3><div class="isi ph-rich">${phBody(p.isi)}</div><small>${esc(nameOf(p.by))} · ${fmt(p.upd||p.ts)}</small></article>`;}).join('')||empty('Belum ada catatan di Ruang PH.')}</div>`;
+  `<div class="list">${list.map(p=>{const mine=p.by===ME.id||ME.role==='ketum';return `<article class="glass card"><div class="row"><span class="badge b-pink">${esc(ROLES[(DB.users.find(x=>x.id===p.by)||{}).role]||'PH')}</span>${mine?`<div class="row start"><button class="icon-btn sm" data-m="phroom" data-id="${p.id}" aria-label="Edit">${ic('edit')}</button><button class="btn btn-g sm" data-m="phShare" data-id="${p.id}">Bagikan${window.phNAkses(p.id)?' ('+window.phNAkses(p.id)+')':''}</button><button class="icon-btn sm" data-act="phrDel" data-id="${p.id}" aria-label="Hapus">${ic('trash')}</button></div>`:''}</div><h3 style="margin:10px 0 6px">${esc(p.judul)}</h3><div class="isi ph-rich">${window.phBody(p.isi)}</div><small>${esc(nameOf(p.by))} · ${fmt(p.upd||p.ts)}</small></article>`;}).join('')||empty('Belum ada catatan di Ruang PH.')}</div>`;
 };
 MODALS.phroom=d=>{ if(!isPH4(ME)) return {t:'Ruang PH',h:'<p class="muted">Khusus Pimpinan Harian.</p>'}; const p=d.id&&DB.phRoom.find(x=>x.id===d.id);
   return {t:p?'Edit catatan':'Catatan baru',h:`<form data-form="phroom" data-id="${esc(d.id||'')}" class="stack"><label>Judul<input name="judul" required maxlength="120" value="${esc(p?p.judul:'')}"></label><label>Isi<textarea name="isi" rows="7" required>${esc(p?p.isi:'')}</textarea></label><button class="btn btn-w wide" type="submit">Simpan</button></form>`}; };
@@ -10869,7 +10869,7 @@ setInterval(async()=>{ if(!ME||ME.status!=='aktif'||document.hidden||arsip()||!m
    Migrasi: imm_v72_ph_live_presence_chat
    =================================================================== */
 const PHX={akses:[],shared:[],sg:'',sel:null,draft:null,has:false};
-const phNAkses=id=>PHX.akses.filter(a=>a.c===id).length;
+const phNAkses=id=>PHX.akses.filter(a=>a.c===id).length; window.phNAkses=phNAkses;
 const PHT=new Set('P DIV H2 H3 H4 B STRONG I EM U S STRIKE UL OL LI BR BLOCKQUOTE SPAN FONT A TABLE THEAD TBODY TR TD TH HR'.split(' '));
 function phClean(h){ const d=new DOMParser().parseFromString('<body>'+String(h||'')+'</body>','text/html').body;
   (function w(n){ [...n.childNodes].forEach(c=>{ if(c.nodeType===3) return; if(c.nodeType!==1){ c.remove(); return; }
@@ -10882,6 +10882,7 @@ function phClean(h){ const d=new DOMParser().parseFromString('<body>'+String(h||
     if(t==='SPAN'&&!kf){ w(c); c.replaceWith(...c.childNodes); return; }
     w(c); }); })(d); return d.innerHTML; }
 const phBody=t=>{ t=String(t||''); return /^\s*<(p|div|h[1-4]|ul|ol|blockquote|br|b|i|u|s|span|font|strong|em|table|hr)\b/i.test(t)?phClean(t):esc(t).replace(/\n/g,'<br>'); };
+window.phBody=phBody;
 const phPlain=h=>{ const d=document.createElement('div'); d.innerHTML=phClean(h); return T(d.textContent); };
 const phPush=(id,judul,isi)=>sb.rpc('ph_live_push',{p_id:id,p_judul:T(judul).slice(0,120),p_isi:isi});
 const phSt=m=>{ const e=document.getElementById('phLiveSt'); if(e) e.textContent=m; };
