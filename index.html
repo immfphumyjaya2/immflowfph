@@ -722,6 +722,7 @@ html[data-theme] body .sidebar .nv-b .nav-item{padding-left:12px}
 .v70-pb:hover{background:var(--u-s2,rgba(30,41,59,.06))}
 html[data-theme] body .v70-pb.on{background:var(--u-oks,#e6f4ea);border-color:var(--u-ok,#1a7f37);color:var(--u-ok,#1a7f37);font-weight:600}
 html[data-theme] body .v70-pb.on.tdk{background:var(--u-acs,#fde8ee);border-color:var(--u-ac,#B60238);color:var(--u-acf,#B60238)}
+html[data-theme] body .v70-pb.on.izn{background:var(--u-s2,rgba(30,41,59,.06));border-color:var(--u-t2,rgba(30,41,59,.55));color:var(--u-t1,inherit)}
 .v70-tbl td:last-child,.v70-tbl th:last-child{width:1%;white-space:nowrap}
 @media(max-width:600px){.v70-pb{min-height:44px;padding:8px 12px}.v70-seg{gap:4px}}
 /* Izin kegiatan */
@@ -10721,6 +10722,7 @@ function terapManual(){
     if(x.st==='hadir'){ if(i<0) s.hadir.push({userId:x.u,ts:x.ts,manual:true}); }
     else if(i>=0) s.hadir.splice(i,1); });
 }
+const stManual=(s,uid)=>s.hadir.some(h=>h.userId===uid)?'hadir':((MAN.get(s.id+'|'+uid)||{}).st==='izin'?'izin':'tidak');
 const bolehManual=(u,s)=>!!u&&u.status==='aktif'&&!!s&&(isLead(u,s.bidang)||(isAdmin(u)&&!BIDANG.includes(s.bidang)));
 const urutAng=(a,b)=>{ const k=typeof kCmp==='function'?kCmp(a,b):0; return k||String(a.nama).localeCompare(String(b.nama),'id'); };
 const OPEN70=new Set();
@@ -10730,38 +10732,58 @@ document.addEventListener('toggle',e=>{ const d=e.target; if(!d||!d.dataset||!d.
 { const _at=attendTable; attendTable=function(s){
     if(!bolehManual(ME,s)) return _at(s);
     const mem=DB.users.filter(x=>x.status==='aktif'&&elig(x,s)).sort(urutAng), hadir=new Set(s.hadir.map(h=>h.userId));
-    const rows=mem.map(x=>{ const h=hadir.has(x.id), at=`data-act="manSet" data-s="${esc(s.id)}" data-u="${esc(x.id)}"`;
+    const rows=mem.map(x=>{ const st=stManual(s,x.id), at=`data-act="manSet" data-s="${esc(s.id)}" data-u="${esc(x.id)}"`, iz=MAN.get(s.id+'|'+x.id);
       return `<tr data-v70r="${esc(x.id)}"><td><b>${esc(x.nama)}</b></td><td>${esc(bidLabel(x,'-'))}</td><td>${esc(ROLES[x.role]||'-')}</td>
-        <td><div class="v70-seg" role="group" aria-label="Presensi ${esc(x.nama)}"><button type="button" class="v70-pb${h?' on':''}" ${at} data-st="hadir" aria-pressed="${h}">Hadir</button><button type="button" class="v70-pb${h?'':' on tdk'}" ${at} data-st="tidak" aria-pressed="${!h}">Tidak Hadir</button></div></td></tr>`; }).join('');
+        <td><div class="v70-seg" role="group" aria-label="Presensi ${esc(x.nama)}"><button type="button" class="v70-pb${st==='hadir'?' on':''}" ${at} data-st="hadir" aria-pressed="${st==='hadir'}">Hadir</button><button type="button" class="v70-pb${st==='tidak'?' on tdk':''}" ${at} data-st="tidak" aria-pressed="${st==='tidak'}">Tidak Hadir</button><button type="button" class="v70-pb${st==='izin'?' on izn':''}" data-m="manIzin" data-s="${esc(s.id)}" data-u="${esc(x.id)}" data-st="izin" aria-pressed="${st==='izin'}"${st==='izin'&&iz&&iz.a?` title="Alasan: ${esc(iz.a)}"`:''}>Izin</button></div></td></tr>`; }).join('');
     const t=s.tamu.map(g=>`<tr><td>${esc(g.nama)}</td><td>${esc(g.instansi||'-')}</td><td>${fmt(g.ts)}</td></tr>`).join('');
     return `<h4 class="tt">Presensi anggota (<span data-v70n="${esc(s.id)}">${mem.filter(x=>hadir.has(x.id)).length}</span> hadir dari ${mem.length})</h4>
       <p class="muted v70-note">${s.deadline>now()?'Sesi masih dibuka.':'Sesi sudah ditutup.'} Kepala dan Sekretaris Bidang tetap dapat mengubah presensi; perubahan langsung tersimpan di server.</p>
       ${rows?`<div class="tbl-wrap"><table class="tbl v70-tbl" data-no="1"><thead><tr><th>Nama</th><th>Bidang</th><th>Jabatan</th><th>Presensi</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="muted">Belum ada anggota yang sesuai kategori sesi ini.</p>'}
       <h4 class="tt">Tamu (${s.tamu.length})</h4>${t?`<div class="tbl-wrap"><table class="tbl" style="min-width:0"><thead><tr><th>Nama</th><th>Instansi</th><th>Waktu</th></tr></thead><tbody>${t}</tbody></table></div>`:'<p class="muted">Belum ada tamu.</p>'}`; }; }
 function paintManual(s,uid){
-  const hadir=s.hadir.some(h=>h.userId===uid);
-  document.querySelectorAll(`button[data-act="manSet"][data-s="${CSS.escape(s.id)}"][data-u="${CSS.escape(uid)}"]`).forEach(b=>{ const on=(b.dataset.st==='hadir')===hadir;
-    b.classList.toggle('on',on); b.classList.toggle('tdk',on&&b.dataset.st==='tidak'); b.setAttribute('aria-pressed',String(on)); });
+  const cur=stManual(s,uid), iz=MAN.get(s.id+'|'+uid);
+  document.querySelectorAll(`button.v70-pb[data-s="${CSS.escape(s.id)}"][data-u="${CSS.escape(uid)}"]`).forEach(b=>{ const on=b.dataset.st===cur;
+    b.classList.toggle('on',on); b.classList.toggle('tdk',on&&b.dataset.st==='tidak'); b.classList.toggle('izn',on&&b.dataset.st==='izin'); b.setAttribute('aria-pressed',String(on));
+    if(b.dataset.st==='izin'){ if(on&&iz&&iz.a) b.title='Alasan: '+iz.a; else b.removeAttribute('title'); } });
   document.querySelectorAll(`details[data-v70="${CSS.escape(s.id)}"] summary`).forEach(m=>{ m.textContent=`Daftar hadir (${s.hadir.length} anggota · ${s.tamu.length} tamu)`; });
   document.querySelectorAll(`[data-v70n="${CSS.escape(s.id)}"]`).forEach(m=>{ const rows=m.closest('details')?[...m.closest('details').querySelectorAll('.v70-tbl tr[data-v70r]')]:[]; m.textContent=rows.filter(r=>r.querySelector('button.on[data-st="hadir"]')).length; });
 }
 const manBusy=new Set();
+const LBL70={hadir:'Hadir',tidak:'Tidak Hadir',izin:'Izin'};
+async function simpanManual(s,x,st,alasan){
+  const key=s.id+'|'+x.id; if(manBusy.has(key)) return false;
+  manBusy.add(key); const i=s.hadir.findIndex(h=>h.userId===x.id), lama=i>=0?s.hadir[i]:null, prev=MAN.get(key);
+  const balik=()=>{ const j=s.hadir.findIndex(h=>h.userId===x.id); if(st==='hadir'&&j>=0) s.hadir.splice(j,1); if(st!=='hadir'&&lama&&j<0) s.hadir.push(lama); if(prev) MAN.set(key,prev); else MAN.delete(key); paintManual(s,x.id); };
+  const j0=s.hadir.findIndex(h=>h.userId===x.id);
+  if(st==='hadir'){ if(j0<0) s.hadir.push({userId:x.id,ts:now(),manual:true}); } else if(j0>=0) s.hadir.splice(j0,1);
+  MAN.set(key,{s:s.id,u:x.id,st,a:st==='izin'?alasan:'',ts:now(),by:ME.id}); paintManual(s,x.id);
+  try{
+    const r=await sb.rpc('att_manual_set',{p_sesi:s.id,p_user:x.id,p_status:st,p_bidang:s.bidang,p_alasan:st==='izin'?alasan:''});
+    if(r.error||r.data!=='ok'){ balik();
+      err(r.error?SRV70(r.error.message):r.data==='tidak_berhak'?'Anda tidak berwenang mengubah presensi sesi ini.':r.data==='alasan'?'Alasan izin wajib diisi.':'Perubahan presensi ditolak server.'); return false; }
+    manSig=''; toast(`${x.nama}: ${LBL70[st]} tersimpan.`); return true;
+  }catch(e){ balik(); err(pesan(e)); return false; }
+  finally{ manBusy.delete(key); }
+}
 ACT.manSet=async d=>{
   const s=DB.sesi.find(x=>x.id===d.s); if(!s||!bolehManual(ME,s)) return deny70('ubah presensi');
   const x=DB.users.find(u=>u.id===d.u); if(!x||x.status!=='aktif'||!elig(x,s)) return;
-  const st=d.st==='hadir'?'hadir':'tidak', key=s.id+'|'+x.id; if(manBusy.has(key)) return;
-  const i=s.hadir.findIndex(h=>h.userId===x.id); if((st==='hadir')===(i>=0)) return;
-  manBusy.add(key); const lama=i>=0?s.hadir[i]:null, prev=MAN.get(key);
-  if(st==='hadir') s.hadir.push({userId:x.id,ts:now(),manual:true}); else s.hadir.splice(i,1); paintManual(s,x.id);
-  try{
-    const r=await sb.rpc('att_manual_set',{p_sesi:s.id,p_user:x.id,p_status:st,p_bidang:s.bidang});
-    if(r.error||r.data!=='ok'){
-      const j=s.hadir.findIndex(h=>h.userId===x.id); if(st==='hadir'&&j>=0) s.hadir.splice(j,1); if(st==='tidak'&&lama&&j<0) s.hadir.push(lama); paintManual(s,x.id);
-      return err(r.error?SRV70(r.error.message):r.data==='tidak_berhak'?'Anda tidak berwenang mengubah presensi sesi ini.':'Perubahan presensi ditolak server.'); }
-    MAN.set(key,{s:s.id,u:x.id,st,ts:now(),by:ME.id}); manSig=''; toast(`${x.nama}: ${st==='hadir'?'Hadir':'Tidak Hadir'} tersimpan.`);
-  }catch(e){ const j=s.hadir.findIndex(h=>h.userId===x.id); if(st==='hadir'&&j>=0) s.hadir.splice(j,1); if(st==='tidak'&&lama&&j<0) s.hadir.push(lama); if(prev) MAN.set(key,prev); paintManual(s,x.id); err(pesan(e)); }
-  finally{ manBusy.delete(key); }
+  const st=d.st==='hadir'?'hadir':'tidak'; if(stManual(s,x.id)===st) return;
+  await simpanManual(s,x,st,'');
 };
+MODALS.manIzin=d=>{ const s=DB.sesi.find(v=>v.id===d.s), x=DB.users.find(u=>u.id===d.u);
+  if(!s||!x||!bolehManual(ME,s)||!elig(x,s)) return {t:'Izin',h:'<p class="muted">Presensi ini tidak dapat diubah.</p>'};
+  const iz=MAN.get(s.id+'|'+x.id), a0=iz&&iz.st==='izin'?iz.a||'':'';
+  return {t:'Izin',h:`<form data-form="manIzin" data-s="${esc(s.id)}" data-u="${esc(x.id)}" class="stack">
+    <div class="item"><div class="grow"><b>${esc(x.nama)}</b><small>${esc(s.judul)}</small></div></div>
+    <label><span>Alasan izin (wajib) <span class="count"><span>${a0.length}</span>/500</span></span><textarea name="alasan" rows="4" maxlength="500" required minlength="3" placeholder="Tuliskan alasan izin">${esc(a0)}</textarea></label>
+    <p class="muted" style="margin:0">Izin tercatat dengan nilai presensi 50% dari kehadiran normal.</p>
+    <button class="btn btn-w wide" type="submit">Simpan izin</button></form>`}; };
+FORM.manIzin=(fd,f)=>sekali(f,async()=>{
+  const s=DB.sesi.find(v=>v.id===f.dataset.s), x=DB.users.find(u=>u.id===f.dataset.u);
+  if(!s||!x||!bolehManual(ME,s)||!elig(x,s)) return deny70('ubah presensi');
+  const a=T(fd.get('alasan')).slice(0,500); if(a.length<3) return err('Alasan izin wajib diisi.');
+  if(await simpanManual(s,x,'izin',a)){ closeModal(); render(); } });
 /* sinkron lintas perangkat: perubahan dari akun lain muncul tanpa muat ulang */
 setInterval(async()=>{ if(!ME||ME.status!=='aktif'||document.hidden||arsip()||!manOn||manBusy.size) return;
   const a=document.activeElement; if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
@@ -10801,8 +10823,10 @@ ACT.kegIzinCabut=d=>{ const k=DB.kegiatan.find(x=>x.id===d.id); if(!k||!ME) retu
   askConfirm('Batalkan izin untuk kegiatan "'+k.judul+'"?',async()=>{ const r=await sb.rpc('keg_izin_cabut',{p_keg:k.id}); if(r.error||r.data!=='ok') return err(r.error?SRV70(r.error.message):'Gagal membatalkan izin.');
     IZ.delete(k.id+'|'+ME.id); await muatIzin(); render(); toast('Izin dibatalkan.'); }); };
 /* nilai presensi: izin = 50% dari kehadiran normal */
-{ const _ms=memberStats; memberStats=function(u){ const m=_ms.apply(this,arguments); if(!u||!IZ.size||!m||!m.wajib) return m;
-    let n=0; DB.kegiatan.forEach(k=>{ if(!k.sesiId||!IZ.has(k.id+'|'+u.id)) return; const s=DB.sesi.find(x=>x.id===k.sesiId); if(!s||!elig(u,s)||s.hadir.some(h=>h.userId===u.id)) return; n++; });
+{ const _ms=memberStats; memberStats=function(u){ const m=_ms.apply(this,arguments); if(!u||!(IZ.size||MAN.size)||!m||!m.wajib) return m;
+    const ids=new Set(); DB.kegiatan.forEach(k=>{ if(k.sesiId&&IZ.has(k.id+'|'+u.id)) ids.add(k.sesiId); });
+    MAN.forEach(x=>{ if(x.u===u.id&&x.st==='izin') ids.add(x.s); });
+    let n=0; ids.forEach(sid=>{ const s=DB.sesi.find(v=>v.id===sid); if(!s||!rel(u,s)||s.hadir.some(h=>h.userId===u.id)) return; n++; });
     if(!n) return m; const add=0.5*n/m.wajib*100;
     return {...m,izin:n,pct:Math.min(100,Math.round(m.pct+add)),pctAsli:Math.min(100,Math.round((m.pctAsli!=null?m.pctAsli:m.pct)+add))}; }; }
 
