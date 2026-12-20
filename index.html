@@ -11309,8 +11309,6 @@ FORM.panHapus=(fd,f)=>sekali(f,async()=>{ if(!isAdmin(ME)) return deny70('hapus 
       const out=G.map(g=>grp(g,by[g])).join('')+(lain.length?grp('Lainnya (demisioner dan lain-lain)',lain):'');
       const box=doc.createElement('div'); box.className='v70-grps'; box.innerHTML=out; wrap.replaceWith(box); return doc.body.innerHTML;
     }catch(e){ return h; } }; }
-})();
-
 
 /* ===== v77 · Catatan PH: ribbon ala Microsoft Word (Home, Insert, Layout, References, Review, View).
    Hanya modal Catatan PH. Ribbon Ruang Riuh tidak diubah. Simpan lewat jalur lama (DB.phRoom -> kol_save). ===== */
@@ -11441,7 +11439,7 @@ function gram(t){ const o=[]; let m; const add=(r,msg)=>{ while((m=r.exec(t))) o
   add(/\b(\p{L}{2,})\s+\1\b/giu,'Kata ganda'); add(/[^\S\n]{2,}/g,'Spasi ganda'); add(/[^\S\n]+[,.;:!?]/g,'Spasi sebelum tanda baca'); add(/[,;:][^\s\d"')\]\/]/g,'Tanpa spasi setelah tanda baca'); add(/[.!?]\s+\p{Ll}/gu,'Kalimat tidak diawali huruf kapital'); return o.slice(0,60); }
 function diff(a,b){ const A=a.split(/(\s+)/).filter(Boolean),Bw=b.split(/(\s+)/).filter(Boolean); if(A.length>2000||Bw.length>2000) return null; const n=A.length,m=Bw.length,d=[]; for(let i=0;i<=n;i++) d.push(new Uint16Array(m+1)); for(let i=n-1;i>=0;i--) for(let j=m-1;j>=0;j--) d[i][j]=A[i]===Bw[j]?d[i+1][j+1]+1:Math.max(d[i+1][j],d[i][j+1]);
   let i=0,j=0,o=''; while(i<n&&j<m){ if(A[i]===Bw[j]){ o+=esc(A[i]); i++; j++; } else if(d[i+1][j]>=d[i][j+1]) o+='<del class="tcd">'+esc(A[i++])+'</del>'; else o+='<ins class="tci">'+esc(Bw[j++])+'</ins>'; } while(i<n) o+='<del class="tcd">'+esc(A[i++])+'</del>'; while(j<m) o+='<ins class="tci">'+esc(Bw[j++])+'</ins>'; return o; }
-const txt=()=>{ const e=E(); return e?e.innerText.replace(/\u00a0/g,' '):''; };
+const txt=()=>{ const e=E(); return e?String(e.innerText!=null?e.innerText:e.textContent).replace(/\u00a0/g,' '):''; };
 const capList=()=>[...E().querySelectorAll('p.edx-cap')];
 const CMD={ ind:()=>{ const v=id=>Math.max(0,Math.min(8,Math.round((+($('#'+id)||{}).value||0)*2))); const l=v('phxIl'),r=v('phxIr'),f=v('phxIf'); blocks().forEach(b=>{ setC(b,/\bind-[lrf]-\d\b/g,''); if(l) b.classList.add('ind-l-'+l); if(r) b.classList.add('ind-r-'+r); if(f) b.classList.add('ind-f-'+f); }); fire(); },
  pic:()=>{ edxFocus(); $('#phxImg').click(); },
@@ -11505,6 +11503,8 @@ document.addEventListener('input',ev=>{ if(ev.target&&(ev.target.id==='phBody'||
 .phx-p{position:fixed;right:12px;bottom:12px;width:min(380px,calc(100vw - 24px));max-height:70vh;overflow:auto;z-index:2000;background:var(--u-s1);color:var(--u-t1);border:1px solid var(--u-ln2);border-radius:12px;box-shadow:0 14px 34px -12px var(--u-sh);padding:10px;font-size:13px}.phx-p[hidden]{display:none}.phx-pt{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.phx-f{display:flex;flex-direction:column;gap:4px;margin-bottom:8px;color:var(--u-t1)}.phx-f textarea,.phx-f input.edx-in,.phx-f select{width:100%;box-sizing:border-box}.phx-f textarea{background:var(--u-bg);color:var(--u-t1);border:1px solid var(--u-ln2);border-radius:8px;padding:8px;font:inherit}.phx-pf{text-align:right}
 .phx-it{display:block;width:100%;text-align:left;background:transparent;color:var(--u-t1);border:1px solid var(--u-ln);border-radius:8px;padding:6px 8px;margin-bottom:6px;cursor:pointer;font:inherit}.phx-it:hover{background:var(--u-s2)}.phx-it.l2{margin-left:12px;width:calc(100% - 12px)}.phx-it.l3{margin-left:24px;width:calc(100% - 24px)}.phx-sy{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.phx-tb{width:100%;border-collapse:collapse}.phx-tb td{padding:4px 6px;border-bottom:1px solid var(--u-ln)}.phx-tb td+td{text-align:right;font-weight:600}.phx-cmi{border:1px solid var(--u-ln);border-radius:8px;padding:8px;margin-bottom:8px}.phx-cmi.done{opacity:.6}.phx-df{line-height:1.7;max-height:46vh;overflow:auto}`;
   document.head.appendChild(css); }
+})();
+
 
 </script>
 
