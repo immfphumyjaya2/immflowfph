@@ -710,6 +710,49 @@ html[data-theme=dark] .rb-desc{border-color:rgba(255,255,255,.14)}
 html[data-theme=dark] .rb-row{border-color:rgba(255,255,255,.1)}
 @media(max-width:560px){.rb-page{gap:30px}.rb-ic{width:44px;height:44px}.rb-ic .ico{width:20px;height:20px}.rb-hero{min-height:160px}.rb-desc-act{width:100%;justify-content:flex-start}}
 </style>
+<style id="imm-v70-css">
+/* ===== v70 · submenu sidebar menjorok, presensi manual, izin, kader, konsistensi ===== */
+/* Sidebar: submenu masuk ke kanan dengan garis pemandu tipis */
+html[data-theme] body .sidebar .nv-b>div{margin-left:18px;padding-left:4px;border-left:1px solid var(--u-ln2)}
+html[data-theme] body .sidebar .nv-b .nav-item{padding-left:12px}
+/* Presensi manual */
+.v70-note{margin:0 0 10px;font-size:13px}
+.v70-seg{display:inline-flex;gap:6px;flex-wrap:nowrap}
+.v70-pb{min-height:36px;padding:6px 14px;border-radius:8px;border:1px solid var(--u-ln2,rgba(30,41,59,.2));background:transparent;color:var(--u-t1,inherit);font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s}
+.v70-pb:hover{background:var(--u-s2,rgba(30,41,59,.06))}
+html[data-theme] body .v70-pb.on{background:var(--u-oks,#e6f4ea);border-color:var(--u-ok,#1a7f37);color:var(--u-ok,#1a7f37);font-weight:600}
+html[data-theme] body .v70-pb.on.tdk{background:var(--u-acs,#fde8ee);border-color:var(--u-ac,#B60238);color:var(--u-acf,#B60238)}
+.v70-tbl td:last-child,.v70-tbl th:last-child{width:1%;white-space:nowrap}
+@media(max-width:600px){.v70-pb{min-height:44px;padding:8px 12px}.v70-seg{gap:4px}}
+/* Izin kegiatan */
+.v70-izin{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.v70-izin small{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.v70-bt{display:inline-flex;flex-wrap:wrap;gap:6px}
+/* Kepanitiaan */
+.v70-pan .sec-title{gap:10px;flex-wrap:wrap}
+/* Anggota per kader */
+.v70-grps{display:flex;flex-direction:column;gap:20px}
+.v70-grp-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.v70-grp-h h3{margin:0;font-size:16px}
+/* Konsistensi card, tabel, input */
+html[data-theme] body :is(.grid.c2,.grid.c3,.two){align-items:stretch;gap:16px}
+html[data-theme] body :is(.grid.c2,.grid.c3,.two)>*{min-width:0}
+html[data-theme] body .card{min-height:0}
+html[data-theme] body .content>.card,html[data-theme] body .content>section.card{margin:0}
+html[data-theme] body .card>h2:first-child,html[data-theme] body .sec-title{margin-bottom:12px}
+html[data-theme] body .sec-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+html[data-theme] body .empty{padding:20px 16px;min-height:0;text-align:center}
+html[data-theme] body .stack{gap:14px}
+html[data-theme] body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),select){min-height:44px;padding:10px 14px;font-size:14px;line-height:1.4}
+html[data-theme] body textarea{padding:10px 14px;font-size:14px;line-height:1.5;min-height:96px}
+html[data-theme] body :is(.tbl select,.tbl input:not([type=checkbox]):not([type=radio])){min-height:36px;padding:6px 10px}
+html[data-theme] body .tbl th,html[data-theme] body .tbl td{padding:12px 14px;vertical-align:middle;text-align:left}
+html[data-theme] body .tbl th{font-size:12px;white-space:nowrap}
+html[data-theme] body .tbl-wrap{border-radius:12px;max-width:100%}
+html[data-theme] body .item{min-height:56px;align-items:center}
+html[data-theme] body :is(.gal,.rb-gal) figure img{width:100%;aspect-ratio:4/3;object-fit:cover}
+@media(max-width:700px){html[data-theme] body .card{padding:16px}html[data-theme] body .tbl th,html[data-theme] body .tbl td{padding:10px 12px}}
+</style>
 </head>
 <body>
 <div class="blob b1"></div><div class="blob b2"></div>
@@ -9842,6 +9885,7 @@ const sesiAda=new Set(), sesiHapus=new Set(); let attOn=false, attSibuk=false;
 async function muatSesi(){
   if(arsip()) return; const r=await sb.rpc('att_data'); attOn=!r.error&&Array.isArray(r.data); if(!attOn) return;
   DB.sesi=r.data; sesiAda.clear(); r.data.forEach(x=>sesiAda.add(x.id));
+  try{ await muatManual(); await muatIzin(); }catch(e){}
 }
 async function sinkronSesi(){
   if(attSibuk||!attOn||!ME||ME.status!=='aktif'||arsip()) return; attSibuk=true;
@@ -10366,16 +10410,17 @@ async function sinkronPan(){
   if(panSibuk||!ME||ME.status!=='aktif') return; panSibuk=true;
   try{
     if(panAkun!==ME.id){ panSnap.clear(); panAkun=ME.id; panSiap=false; }
-    if(panSiap) for(const p of [...DB.panitia]){
+    if(panSiap) for(const p of [...DB.panitia].filter(x=>!PANX.hapus.has(x.id))){
       const o=panSnap.get(p.id); if(!isBPH(ME,p)&&!(p.owner===ME.id&&!o)) continue; /* pembuat boleh mengirim ruang baru walau bukan BPH */ let j=JSON.stringify(p); if(o&&o.j===j) continue;
       try{ for(const g of p.dok||[]) if(lokal(g.src)) g.src=await unggahMedia(g.src); j=JSON.stringify(p);
         const v=await sb.rpc('panitia_save',{p_data:JSON.parse(j,(k,x)=>typeof x==='string'&&lokal(x)?'':x),p_v:o?o.v:null}); if(v.error) throw v.error; panSnap.set(p.id,{j,v:v.data}); }
       catch(e){ panSnap.set(p.id,{j:JSON.stringify(p),v:o?o.v:0}); err('Kepanitiaan tidak tersimpan: '+(e.message||'periksa koneksi.')); }
     }
     const r=await sb.rpc('panitia_data'); if(r.error) throw r.error;
-    const ids=new Set(), list=(r.data||[]).map(x=>{ ids.add(x.d.id); const l=DB.panitia.find(y=>y.id===x.d.id), o=panSnap.get(x.d.id);
+    try{ await muatPanExt(); }catch(e){}
+    const ids=new Set(), list=(r.data||[]).filter(x=>!PANX.hapus.has(x.d.id)).map(x=>{ ids.add(x.d.id); const l=DB.panitia.find(y=>y.id===x.d.id), o=panSnap.get(x.d.id);
       if(l&&o&&isBPH(ME,l)&&JSON.stringify(l)!==o.j) return l; panSnap.set(x.d.id,{j:JSON.stringify(x.d),v:x.v}); return x.d; });
-    const baru=[...list,...DB.panitia.filter(y=>!ids.has(y.id))]; panSiap=true;
+    const baru=[...list,...DB.panitia.filter(y=>!ids.has(y.id)&&!PANX.hapus.has(y.id))]; panSiap=true;
     if(JSON.stringify(baru)!==JSON.stringify(DB.panitia)){ DB.panitia=baru; persist(); const f=document.activeElement;
       if(route().page==='panitia'&&$('#modal').hidden&&!(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) render(); }
   }catch(e){}finally{ panSibuk=false; }
@@ -10654,6 +10699,193 @@ async function muatFooter(){
   }catch(e){}finally{ ftSibuk=false; }
 }
 setTimeout(muatFooter,1500); setInterval(()=>{ if(!document.hidden) muatFooter(); },15000);
+
+/* ===================================================================
+   v70 · Presensi manual (Kabid/Sekbid), Izin Tidak Hadir kegiatan,
+   Kepanitiaan (konfirmasi rekap, selesai, hapus), Anggota per kader.
+   Semua data di Supabase (att_manual_*, keg_izin_*, panitia_*).
+   Migrasi: supabase_migrasi_imm_v70.sql
+   =================================================================== */
+const MAN=new Map(), IZ=new Map(); let manOn=false, izOn=false, manSig='';
+const deny70=a=>{ try{ window.secLog('akses_ditolak',a); }catch(e){} err('Anda tidak berwenang untuk tindakan ini.'); };
+const SRV70=m=>/function .* does not exist|could not find the function|schema cache/i.test(m||'')?'Fitur ini belum aktif di server. Jalankan berkas supabase_migrasi_imm_v70.sql di Supabase.':(m||'periksa koneksi.');
+
+/* ---------- 1. Presensi manual ---------- */
+async function muatManual(){
+  const r=await sb.rpc('att_manual_data'); manOn=!r.error&&Array.isArray(r.data); if(!manOn) return;
+  MAN.clear(); r.data.forEach(x=>MAN.set(x.s+'|'+x.u,x)); manSig=JSON.stringify(r.data); terapManual();
+}
+function terapManual(){
+  const by=new Map((DB.sesi||[]).map(s=>[s.id,s]));
+  MAN.forEach(x=>{ const s=by.get(x.s); if(!s) return; const i=s.hadir.findIndex(h=>h.userId===x.u);
+    if(x.st==='hadir'){ if(i<0) s.hadir.push({userId:x.u,ts:x.ts,manual:true}); }
+    else if(i>=0) s.hadir.splice(i,1); });
+}
+const bolehManual=(u,s)=>!!u&&u.status==='aktif'&&!!s&&(isLead(u,s.bidang)||(isAdmin(u)&&!BIDANG.includes(s.bidang)));
+const urutAng=(a,b)=>{ const k=typeof kCmp==='function'?kCmp(a,b):0; return k||String(a.nama).localeCompare(String(b.nama),'id'); };
+const OPEN70=new Set();
+document.addEventListener('toggle',e=>{ const d=e.target; if(!d||!d.dataset||!d.dataset.v70) return; if(d.open) OPEN70.add(d.dataset.v70); else OPEN70.delete(d.dataset.v70); },true);
+{ const _sc=sesiCard; sesiCard=function(s,u){ const h=_sc(s,u);
+    return typeof h==='string'?h.replace('<details><summary>Daftar hadir','<details data-v70="'+esc(s.id)+'"'+(OPEN70.has(s.id)?' open':'')+'><summary>Daftar hadir'):h; }; }
+{ const _at=attendTable; attendTable=function(s){
+    if(!bolehManual(ME,s)) return _at(s);
+    const mem=DB.users.filter(x=>x.status==='aktif'&&elig(x,s)).sort(urutAng), hadir=new Set(s.hadir.map(h=>h.userId));
+    const rows=mem.map(x=>{ const h=hadir.has(x.id), at=`data-act="manSet" data-s="${esc(s.id)}" data-u="${esc(x.id)}"`;
+      return `<tr data-v70r="${esc(x.id)}"><td><b>${esc(x.nama)}</b></td><td>${esc(bidLabel(x,'-'))}</td><td>${esc(ROLES[x.role]||'-')}</td>
+        <td><div class="v70-seg" role="group" aria-label="Presensi ${esc(x.nama)}"><button type="button" class="v70-pb${h?' on':''}" ${at} data-st="hadir" aria-pressed="${h}">Hadir</button><button type="button" class="v70-pb${h?'':' on tdk'}" ${at} data-st="tidak" aria-pressed="${!h}">Tidak Hadir</button></div></td></tr>`; }).join('');
+    const t=s.tamu.map(g=>`<tr><td>${esc(g.nama)}</td><td>${esc(g.instansi||'-')}</td><td>${fmt(g.ts)}</td></tr>`).join('');
+    return `<h4 class="tt">Presensi anggota (<span data-v70n="${esc(s.id)}">${mem.filter(x=>hadir.has(x.id)).length}</span> hadir dari ${mem.length})</h4>
+      <p class="muted v70-note">${s.deadline>now()?'Sesi masih dibuka.':'Sesi sudah ditutup.'} Kepala dan Sekretaris Bidang tetap dapat mengubah presensi; perubahan langsung tersimpan di server.</p>
+      ${rows?`<div class="tbl-wrap"><table class="tbl v70-tbl" data-no="1"><thead><tr><th>Nama</th><th>Bidang</th><th>Jabatan</th><th>Presensi</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="muted">Belum ada anggota yang sesuai kategori sesi ini.</p>'}
+      <h4 class="tt">Tamu (${s.tamu.length})</h4>${t?`<div class="tbl-wrap"><table class="tbl" style="min-width:0"><thead><tr><th>Nama</th><th>Instansi</th><th>Waktu</th></tr></thead><tbody>${t}</tbody></table></div>`:'<p class="muted">Belum ada tamu.</p>'}`; }; }
+function paintManual(s,uid){
+  const hadir=s.hadir.some(h=>h.userId===uid);
+  document.querySelectorAll(`button[data-act="manSet"][data-s="${CSS.escape(s.id)}"][data-u="${CSS.escape(uid)}"]`).forEach(b=>{ const on=(b.dataset.st==='hadir')===hadir;
+    b.classList.toggle('on',on); b.classList.toggle('tdk',on&&b.dataset.st==='tidak'); b.setAttribute('aria-pressed',String(on)); });
+  document.querySelectorAll(`details[data-v70="${CSS.escape(s.id)}"] summary`).forEach(m=>{ m.textContent=`Daftar hadir (${s.hadir.length} anggota · ${s.tamu.length} tamu)`; });
+  document.querySelectorAll(`[data-v70n="${CSS.escape(s.id)}"]`).forEach(m=>{ const rows=m.closest('details')?[...m.closest('details').querySelectorAll('.v70-tbl tr[data-v70r]')]:[]; m.textContent=rows.filter(r=>r.querySelector('button.on[data-st="hadir"]')).length; });
+}
+const manBusy=new Set();
+ACT.manSet=async d=>{
+  const s=DB.sesi.find(x=>x.id===d.s); if(!s||!bolehManual(ME,s)) return deny70('ubah presensi');
+  const x=DB.users.find(u=>u.id===d.u); if(!x||x.status!=='aktif'||!elig(x,s)) return;
+  const st=d.st==='hadir'?'hadir':'tidak', key=s.id+'|'+x.id; if(manBusy.has(key)) return;
+  const i=s.hadir.findIndex(h=>h.userId===x.id); if((st==='hadir')===(i>=0)) return;
+  manBusy.add(key); const lama=i>=0?s.hadir[i]:null, prev=MAN.get(key);
+  if(st==='hadir') s.hadir.push({userId:x.id,ts:now(),manual:true}); else s.hadir.splice(i,1); paintManual(s,x.id);
+  try{
+    const r=await sb.rpc('att_manual_set',{p_sesi:s.id,p_user:x.id,p_status:st,p_bidang:s.bidang});
+    if(r.error||r.data!=='ok'){
+      const j=s.hadir.findIndex(h=>h.userId===x.id); if(st==='hadir'&&j>=0) s.hadir.splice(j,1); if(st==='tidak'&&lama&&j<0) s.hadir.push(lama); paintManual(s,x.id);
+      return err(r.error?SRV70(r.error.message):r.data==='tidak_berhak'?'Anda tidak berwenang mengubah presensi sesi ini.':'Perubahan presensi ditolak server.'); }
+    MAN.set(key,{s:s.id,u:x.id,st,ts:now(),by:ME.id}); manSig=''; toast(`${x.nama}: ${st==='hadir'?'Hadir':'Tidak Hadir'} tersimpan.`);
+  }catch(e){ const j=s.hadir.findIndex(h=>h.userId===x.id); if(st==='hadir'&&j>=0) s.hadir.splice(j,1); if(st==='tidak'&&lama&&j<0) s.hadir.push(lama); if(prev) MAN.set(key,prev); paintManual(s,x.id); err(pesan(e)); }
+  finally{ manBusy.delete(key); }
+};
+/* sinkron lintas perangkat: perubahan dari akun lain muncul tanpa muat ulang */
+setInterval(async()=>{ if(!ME||ME.status!=='aktif'||document.hidden||arsip()||!manOn||manBusy.size) return;
+  const a=document.activeElement; if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+  const r=await sb.rpc('att_manual_data'); if(r.error||!Array.isArray(r.data)) return; const sg=JSON.stringify(r.data); if(sg===manSig) return;
+  await muatSesi(); if(/presensi|bidang|kegiatan|rekap|dashboard/.test(location.hash)||!location.hash) render(); },6000);
+
+/* ---------- 2. Izin Tidak Hadir per kegiatan ---------- */
+async function muatIzin(){
+  const r=await sb.rpc('keg_izin_data'); izOn=!r.error&&Array.isArray(r.data); if(!izOn) return;
+  IZ.clear(); r.data.forEach(x=>IZ.set(x.k+'|'+x.u,x));
+}
+const izinOf=(kid,uid)=>IZ.get(kid+'|'+uid)||null;
+const sesiKeg=k=>k&&k.sesiId?DB.sesi.find(x=>x.id===k.sesiId):null;
+const sudahHadirKeg=(u,k)=>{ const s=sesiKeg(k); return !!s&&s.hadir.some(h=>h.userId===u.id); };
+const bolehIzin=(u,k)=>{ if(!u||u.status!=='aktif'||!k||sudahHadirKeg(u,k)) return false; const s=sesiKeg(k); if(s&&!elig(u,s)) return false; return now()<=Math.max(k.ts,s?s.deadline:0); };
+const izinBlok=(k,u)=>{ const iz=izinOf(k.id,u.id);
+  if(iz) return `<div class="v70-izin"><span class="badge">Izin Tidak Hadir</span><small>Alasan: ${esc(iz.a)}</small>${bolehIzin(u,k)?`<span class="v70-bt"><button class="btn btn-g sm" data-m="kegIzin" data-id="${esc(k.id)}">Ubah alasan</button><button class="btn btn-g sm" data-act="kegIzinCabut" data-id="${esc(k.id)}">Batalkan izin</button></span>`:''}</div>`;
+  return bolehIzin(u,k)?`<div class="v70-izin"><button class="btn btn-g sm" data-m="kegIzin" data-id="${esc(k.id)}">Izin Tidak Hadir</button></div>`:''; };
+{ const _hb=hadirBlock; hadirBlock=function(s,u){ const h=_hb.apply(this,arguments); if(!s.kegiatanId||!u) return h; const k=DB.kegiatan.find(x=>x.id===s.kegiatanId); if(!k) return h; const b=izinBlok(k,u); return b?h+b:h; }; }
+{ const _sk=statusKeg; statusKeg=function(u,k){ const r=_sk.apply(this,arguments); if(u&&k&&r.t!=='Sudah hadir'&&izinOf(k.id,u.id)) return {t:'Izin',c:''}; return r; }; }
+{ const _kd=MODALS.kegDetail; MODALS.kegDetail=function(d){ const r=_kd.apply(this,arguments), k=DB.kegiatan.find(x=>x.id===d.id); if(!k||!ME) return r;
+    const b=izinBlok(k,ME); if(b) r.h+=`<div class="v12-sec"><h4 class="tt">Kehadiran saya</h4>${b}</div>`; return r; }; }
+MODALS.kegIzin=d=>{ const k=DB.kegiatan.find(x=>x.id===d.id); if(!k||!bolehIzin(ME,k)) return {t:'Izin Tidak Hadir',h:'<p class="muted">Izin tidak dapat diajukan untuk kegiatan ini (sudah lewat, sudah hadir, atau tidak sesuai kategori).</p>'};
+  const iz=izinOf(k.id,ME.id);
+  return {t:'Izin Tidak Hadir',h:`<form data-form="kegIzin" data-id="${esc(k.id)}" class="stack">
+    <div class="item"><div class="grow"><b>${esc(k.judul)}</b><small>${fmt(k.ts)} · ${esc(k.tempat||'-')}</small></div></div>
+    <label><span>Alasan izin (wajib) <span class="count"><span>${iz?iz.a.length:0}</span>/500</span></span><textarea name="alasan" rows="4" maxlength="500" required minlength="3" placeholder="Tuliskan alasan Anda tidak dapat hadir">${esc(iz?iz.a:'')}</textarea></label>
+    <p class="muted" style="margin:0">Izin yang tercatat tetap mendapat nilai presensi 50% dari kehadiran normal. Bila Anda akhirnya hadir, nilai kehadiran penuh yang dipakai.</p>
+    <button class="btn btn-w wide" type="submit">Kirim izin</button></form>`}; };
+FORM.kegIzin=(fd,f)=>sekali(f,async()=>{
+  const k=DB.kegiatan.find(x=>x.id===f.dataset.id); if(!k||!bolehIzin(ME,k)) return err('Izin tidak dapat diajukan untuk kegiatan ini.');
+  const a=T(fd.get('alasan')).slice(0,500); if(a.length<3) return err('Alasan izin wajib diisi.');
+  const r=await sb.rpc('keg_izin_set',{p_keg:k.id,p_alasan:a});
+  if(r.error) return err(SRV70(r.error.message)); if(r.data!=='ok') return err(r.data==='alasan'?'Alasan izin wajib diisi.':'Izin ditolak server.');
+  IZ.set(k.id+'|'+ME.id,{k:k.id,u:ME.id,a,ts:now()}); await muatIzin(); closeModal(); render(); toast('Izin Tidak Hadir tersimpan. Nilai presensi 50%.'); });
+ACT.kegIzinCabut=d=>{ const k=DB.kegiatan.find(x=>x.id===d.id); if(!k||!ME) return;
+  askConfirm('Batalkan izin untuk kegiatan "'+k.judul+'"?',async()=>{ const r=await sb.rpc('keg_izin_cabut',{p_keg:k.id}); if(r.error||r.data!=='ok') return err(r.error?SRV70(r.error.message):'Gagal membatalkan izin.');
+    IZ.delete(k.id+'|'+ME.id); await muatIzin(); render(); toast('Izin dibatalkan.'); }); };
+/* nilai presensi: izin = 50% dari kehadiran normal */
+{ const _ms=memberStats; memberStats=function(u){ const m=_ms.apply(this,arguments); if(!u||!IZ.size||!m||!m.wajib) return m;
+    let n=0; DB.kegiatan.forEach(k=>{ if(!k.sesiId||!IZ.has(k.id+'|'+u.id)) return; const s=DB.sesi.find(x=>x.id===k.sesiId); if(!s||!elig(u,s)||s.hadir.some(h=>h.userId===u.id)) return; n++; });
+    if(!n) return m; const add=0.5*n/m.wajib*100;
+    return {...m,izin:n,pct:Math.min(100,Math.round(m.pct+add)),pctAsli:Math.min(100,Math.round((m.pctAsli!=null?m.pctAsli:m.pct)+add))}; }; }
+
+/* ---------- 3. Ruang Kepanitiaan ---------- */
+const PANX={konfirm:new Map(), status:new Map(), hapus:new Set(), on:false};
+async function muatPanExt(){
+  const r=await sb.rpc('panitia_ext_data'); PANX.on=!r.error&&r.data&&Array.isArray(r.data.konfirm); if(!PANX.on) return;
+  PANX.konfirm.clear(); r.data.konfirm.forEach(x=>PANX.konfirm.set(x.p+'|'+x.r,x));
+  PANX.status.clear(); r.data.status.forEach(x=>PANX.status.set(x.p,!!x.selesai));
+  PANX.hapus=new Set(r.data.hapus||[]);
+  if(PANX.hapus.size&&DB.panitia.some(p=>PANX.hapus.has(p.id))){ DB.panitia=DB.panitia.filter(p=>!PANX.hapus.has(p.id)); if(PAN_SEL&&PANX.hapus.has(PAN_SEL)) PAN_SEL=null; }
+}
+const panSek=p=>{ const b=(ensureStruk(p).bph||[]).find(x=>x.jabatan==='Sekretaris'&&x.userId); return b?b.userId:((linkUser(p.sekretaris)||{}).id||''); };
+const panSelesai=p=>!!PANX.status.get(p.id);
+const isSekPan=(u,p)=>!!u&&u.status==='aktif'&&panSek(p)===u.id;
+const PANERR={tidak_berhak:'Anda tidak berwenang untuk tindakan ini.',tidak_ada:'Ruang kepanitiaan tidak ditemukan di server. Tunggu sinkronisasi lalu coba lagi.',bukan_sekretaris:'Hanya Sekretaris panitia terkait yang dapat mengonfirmasi rekap.',rapat:'Rapat tidak ditemukan di server. Tunggu sinkronisasi lalu coba lagi.',data:'Data rekap tidak valid.',belum_selesai:'Ruang harus ditandai selesai sebelum dihapus.'};
+const snapRapat=(p,r)=>{ const R=panRoster(p).slice().sort((a,b)=>a.ord-b.ord||String(a.divisi).localeCompare(String(b.divisi),'id')||String(a.nama).localeCompare(String(b.nama),'id'));
+  const rows=R.map(m=>({nama:m.nama,jabatan:m.jabatan,divisi:m.divisi,hadir:!!hadirR(r,m)})); return {panitia:p.nama,rapat:r.judul,ts:r.ts,lokasi:r.lokasi||'',total:rows.length,hadir:rows.filter(x=>x.hadir).length,rows}; };
+{ const _pd=panDetail; panDetail=function(p,u){ let h=_pd.apply(this,arguments); const adm=isAdmin(u), bph=isBPH(u,p), sel=panSelesai(p), sek=isSekPan(u,p);
+    let a=`<section class="glass card v70-pan"><div class="sec-title"><h2>Status kepanitiaan</h2><div class="row start"><span class="badge ${sel?'b-ok':''}">${sel?'Selesai':'Berjalan'}</span>`+
+      `${(bph||adm)?`<button class="btn btn-g sm" data-act="panSelesai" data-p="${esc(p.id)}" data-v="${sel?'0':'1'}">${sel?'Buka kembali':'Tandai selesai'}</button>`:''}`+
+      `${adm&&sel?`<button class="btn btn-w sm" data-m="panHapus" data-p="${esc(p.id)}">${ic('trash')}Hapus ruang</button>`:''}</div></div>`+
+      `<p class="muted" style="margin:0">${adm?'Ruang yang sudah selesai dapat dihapus oleh Sekretaris Umum atau Sekretaris Satu setelah mengetik HAPUS.':'Ruang yang sudah ditandai selesai dapat dihapus oleh Sekretaris Umum atau Sekretaris Satu.'}</p></section>`;
+    const done=rapatDone(p).slice().sort((x,y)=>y.ts-x.ts);
+    const kr=done.map(r=>{ const kf=PANX.konfirm.get(p.id+'|'+r.id), n=panRoster(p).filter(m=>hadirR(r,m)).length, tot=panRoster(p).length;
+      return `<tr><td>${esc(r.judul)}</td><td>${esc(fmtD(r.ts))}</td><td>${n}/${tot}</td><td>${kf?`<span class="badge b-ok">Dikonfirmasi ${esc(fmtD(kf.ts))}</span>`:'<span class="badge">Belum dikonfirmasi</span>'}</td>`+
+        `<td>${sek?(kf?`<button class="btn btn-g sm" data-act="panTarik" data-p="${esc(p.id)}" data-id="${esc(r.id)}">Tarik konfirmasi</button>`:`<button class="btn btn-w sm" data-act="panKonfirm" data-p="${esc(p.id)}" data-id="${esc(r.id)}">Konfirmasi</button>`):'-'}</td></tr>`; }).join('');
+    a+=`<section class="glass card v70-pan"><div class="sec-title"><h2>Konfirmasi rekap ke Sekum dan Sektu</h2></div>`+
+      `<p class="muted" style="margin:0 0 10px">Rekap presensi rapat baru masuk ke rekap Sekretaris Umum dan Sekretaris Satu setelah dikonfirmasi oleh Sekretaris panitia${panSek(p)?' ('+esc(nameOf(panSek(p)))+')':''}.</p>`+
+      (panSek(p)?'':`<p class="muted" style="margin:0 0 10px"><b>Akun Sekretaris belum terhubung.</b> Samakan nama Sekretaris di struktur BPH dengan nama akun anggota aktif.</p>`)+
+      (kr?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Rapat</th><th>Tanggal</th><th>Hadir</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${kr}</tbody></table></div>`:empty('Belum ada rapat yang selesai.'))+`</section>`;
+    return h+a; }; }
+{ const _vp=VIEWS.panitia; VIEWS.panitia=function(){ const h=_vp.apply(this,arguments); if(typeof h!=='string'||PAN_SEL) return h;
+    return h.replace(/(<button class="btn btn-w sm" data-act="panOpen" data-id="([^"]+)">Buka ruang<\/button>)/g,(m,b,id)=>{ const p=DB.panitia.find(x=>x.id===id); if(!p) return m;
+      return b+(panSelesai(p)?'<span class="badge b-ok">Selesai</span>':'')+(isAdmin(ME)&&panSelesai(p)?`<button class="btn btn-g sm" data-m="panHapus" data-p="${esc(p.id)}">Hapus</button>`:''); }); }; }
+ACT.panSelesai=async d=>{ const p=DB.panitia.find(x=>x.id===d.p); if(!p||!(isBPH(ME,p)||isAdmin(ME))) return deny70('status kepanitiaan'); const v=d.v==='1';
+  const r=await sb.rpc('panitia_selesai_set',{p_pan:p.id,p_selesai:v}); if(r.error||r.data!=='ok') return err(r.error?SRV70(r.error.message):(PANERR[r.data]||'Gagal menyimpan status.'));
+  PANX.status.set(p.id,v); await muatPanExt(); render(); toast(v?'Kepanitiaan ditandai selesai.':'Kepanitiaan dibuka kembali.'); };
+ACT.panKonfirm=d=>{ const p=DB.panitia.find(x=>x.id===d.p), r=p&&p.rapat.find(x=>x.id===d.id); if(!p||!r) return; if(!isSekPan(ME,p)) return deny70('konfirmasi rekap');
+  askConfirm(`Konfirmasi rekap presensi rapat "${r.judul}" dan kirim ke rekap Sekretaris Umum dan Sekretaris Satu?`,async()=>{
+    const sn=snapRapat(p,r), x=await sb.rpc('panitia_rekap_konfirm',{p_pan:p.id,p_rapat:r.id,p_snap:sn,p_ok:true});
+    if(x.error||x.data!=='ok') return err(x.error?SRV70(x.error.message):(PANERR[x.data]||'Konfirmasi ditolak server.'));
+    try{ notify('admin',`Rekap presensi rapat "${r.judul}" (${p.nama}) telah dikonfirmasi Sekretaris panitia.`); }catch(e){}
+    await muatPanExt(); render(); toast('Rekap dikonfirmasi dan masuk ke rekap Sekum dan Sektu.'); }); };
+ACT.panTarik=d=>{ const p=DB.panitia.find(x=>x.id===d.p), r=p&&p.rapat.find(x=>x.id===d.id); if(!p||!r) return; if(!isSekPan(ME,p)) return deny70('tarik konfirmasi');
+  askConfirm(`Tarik konfirmasi rekap rapat "${r.judul}"? Rekap ini hilang dari rekap Sekum dan Sektu sampai dikonfirmasi lagi.`,async()=>{
+    const x=await sb.rpc('panitia_rekap_konfirm',{p_pan:p.id,p_rapat:r.id,p_snap:null,p_ok:false});
+    if(x.error||x.data!=='ok') return err(x.error?SRV70(x.error.message):(PANERR[x.data]||'Gagal menarik konfirmasi.'));
+    await muatPanExt(); render(); toast('Konfirmasi ditarik.'); }); };
+MODALS.panHapus=d=>{ const p=DB.panitia.find(x=>x.id===d.p);
+  if(!isAdmin(ME)) return {t:'Hapus ruang kepanitiaan',h:'<p class="muted">Hanya Sekretaris Umum dan Sekretaris Satu yang dapat menghapus ruang kepanitiaan.</p>'};
+  if(!p) return {t:'Hapus ruang kepanitiaan',h:'<p class="muted">Ruang tidak ditemukan.</p>'};
+  if(!panSelesai(p)) return {t:'Hapus ruang kepanitiaan',h:'<p class="muted">Ruang ini belum ditandai selesai, sehingga belum dapat dihapus.</p>'};
+  return {t:'Hapus ruang kepanitiaan',h:`<form data-form="panHapus" data-p="${esc(p.id)}" class="stack" data-nobn>
+    <div class="item"><div class="grow"><b>${esc(p.nama)}</b><small>${p.rapat.length} rapat · ${p.dok.length} dokumentasi</small></div></div>
+    <p class="muted" style="margin:0">Ruang ini disembunyikan dari semua akun dan tidak dapat dipulihkan dari aplikasi. Rekap presensi yang sudah dikonfirmasi tetap tersimpan di rekap Sekum dan Sektu.</p>
+    <label>Ketik <b>HAPUS</b> untuk mengonfirmasi<input name="konfirmasi" autocomplete="off" required></label>
+    <button class="btn btn-w wide" type="submit">Hapus ruang</button></form>`}; };
+FORM.panHapus=(fd,f)=>sekali(f,async()=>{ if(!isAdmin(ME)) return deny70('hapus ruang kepanitiaan');
+  const p=DB.panitia.find(x=>x.id===f.dataset.p); if(!p) return err('Ruang tidak ditemukan.'); if(!panSelesai(p)) return err('Ruang harus ditandai selesai terlebih dahulu.');
+  if(String(fd.get('konfirmasi')||'').trim()!=='HAPUS') return err('Ketik HAPUS dengan huruf besar untuk melanjutkan.');
+  const r=await sb.rpc('panitia_hapus',{p_pan:p.id}); if(r.error||r.data!=='ok') return err(r.error?SRV70(r.error.message):(PANERR[r.data]||'Penghapusan ditolak server.'));
+  PANX.hapus.add(p.id); DB.panitia=DB.panitia.filter(x=>x.id!==p.id); panSnap.delete(p.id); if(PAN_SEL===p.id) PAN_SEL=null; try{ persist(); }catch(e){}
+  closeModal(); render(); toast('Ruang kepanitiaan dihapus.'); });
+/* rekap Sekum dan Sektu: hanya rekap yang sudah dikonfirmasi Sekretaris panitia */
+{ const _vr=VIEWS.rekap; VIEWS.rekap=function(){ let h=_vr.apply(this,arguments); if(typeof h!=='string'||!isAdmin(ME)) return h;
+    const list=[...PANX.konfirm.values()].filter(x=>x.snap).sort((a,b)=>b.ts-a.ts);
+    const rows=list.map(x=>{ const s=x.snap, pct=s.total?Math.round(s.hadir/s.total*100):0;
+      const det=`<details><summary>Lihat</summary><div class="tbl-wrap"><table class="tbl" style="min-width:0"><thead><tr><th>Nama</th><th>Jabatan</th><th>Divisi</th><th>Presensi</th></tr></thead><tbody>${(s.rows||[]).map(m=>`<tr><td>${esc(m.nama)}</td><td>${esc(m.jabatan)}</td><td>${esc(m.divisi)}</td><td>${m.hadir?'Hadir':'Tidak Hadir'}</td></tr>`).join('')}</tbody></table></div></details>`;
+      return `<tr><td>${esc(s.panitia)}</td><td>${esc(s.rapat)}</td><td>${esc(fmtD(s.ts))}</td><td>${s.hadir}/${s.total} · ${pct}%</td><td>${esc(nameOf(x.by))}<small style="display:block">${esc(fmtD(x.ts))}</small></td><td>${det}</td></tr>`; }).join('');
+    return h+`<section class="glass card" id="rekap-panitia"><div class="sec-title"><h2>Rekap presensi kepanitiaan</h2></div><p class="muted" style="margin:0 0 10px">Hanya rapat yang sudah dikonfirmasi Sekretaris panitia terkait.</p>${rows?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Kepanitiaan</th><th>Rapat</th><th>Tanggal</th><th>Hadir</th><th>Dikonfirmasi oleh</th><th>Rincian</th></tr></thead><tbody>${rows}</tbody></table></div>`:empty('Belum ada rekap kepanitiaan yang dikonfirmasi.')}</section>`; }; }
+
+/* ---------- 4. Anggota dipisah per kategori kader ---------- */
+{ const _a=VIEWS.anggota; VIEWS.anggota=function(){ const h=_a.apply(this,arguments); if(typeof h!=='string') return h;
+    try{ const doc=new DOMParser().parseFromString('<body>'+h+'</body>','text/html');
+      const tb=[...doc.querySelectorAll('table.tbl')].find(t=>[...t.querySelectorAll('thead th')].map(x=>x.textContent.trim()).join('|')==='Nama|Jabatan|Bidang|Kader|Status'); if(!tb) return h;
+      const wrap=tb.closest('.tbl-wrap'), rows=[...tb.querySelectorAll('tbody tr')], head=tb.querySelector('thead').outerHTML;
+      const G=['Kader Pimpinan','Kader Tengah','Kader Awal'], by={}; G.forEach(g=>by[g]=[]); const lain=[];
+      rows.forEach(r=>{ const k=(r.cells[3]&&r.cells[3].textContent||'').trim(); (by[k]||lain).push(r.outerHTML); });
+      const grp=(t,list)=>`<div class="v70-grp"><div class="v70-grp-h"><h3>${esc(t)}</h3><span class="badge">${list.length}</span></div>${list.length?`<div class="tbl-wrap"><table class="tbl">${head}<tbody>${list.join('')}</tbody></table></div>`:'<div class="empty">Belum ada anggota.</div>'}</div>`;
+      const out=G.map(g=>grp(g,by[g])).join('')+(lain.length?grp('Lainnya (demisioner dan lain-lain)',lain):'');
+      const box=doc.createElement('div'); box.className='v70-grps'; box.innerHTML=out; wrap.replaceWith(box); return doc.body.innerHTML;
+    }catch(e){ return h; } }; }
 })();
 
 </script>
