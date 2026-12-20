@@ -771,6 +771,64 @@ html[data-theme] body :is(.gal,.rb-gal) figure img{width:100%;aspect-ratio:4/3;o
 /* Chat Flow: hapus dari daftar */
 .cf-x{border:0;background:none;color:inherit;opacity:0;padding:2px;line-height:0;cursor:pointer;border-radius:6px}.cf-x .ico{width:15px;height:15px}
 .cf-li:hover .cf-x,.cf-x:focus-visible{opacity:.85}@media(pointer:coarse){.cf-x{opacity:.6}}
+/* ===== v73 · Ribbon editor (token tema IMMFlow, kontras terjaga) ===== */
+.edx{position:sticky;top:78px;z-index:25;background:var(--u-s1);color:var(--u-t1);border:1px solid var(--u-ln2);border-radius:14px;box-shadow:0 10px 24px -16px var(--u-sh);font-size:13px;line-height:1.2}
+#mBox .edx{top:0}
+.edx-tabs{display:flex;align-items:center;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--u-ln2);flex-wrap:wrap}
+.edx-sp{flex:1}
+html:root body .edx .edx-tab{appearance:none;background:transparent;color:var(--u-t2);border:0;border-bottom:3px solid transparent;border-radius:8px 8px 0 0;padding:7px 14px;font:inherit;font-weight:600;cursor:pointer;min-height:34px}
+html:root body .edx .edx-tab:hover{background:var(--u-s2);color:var(--u-t1)}
+html:root body .edx .edx-tab[aria-selected=true]{color:var(--u-acf);border-bottom-color:var(--u-ac);background:var(--u-acs)}
+.edx-panel{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;padding:8px 6px;background:var(--u-s1);border-radius:0 0 14px 14px}
+.edx-panel[hidden]{display:none}
+.edx.ciut .edx-panel{display:none}
+.edx-g{display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:0 10px;border-right:1px solid var(--u-ln)}
+.edx-g:last-child{border-right:0}
+.edx-gr{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.edx-r2{display:flex;flex-direction:column;gap:4px}.edx-r{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.edx-gl{font-size:11px;color:var(--u-t3);text-align:center}
+html:root body .edx .edx-b,html:root body .edx-mini .edx-b,html:root body .edx-pop .edx-b{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:2px;flex-direction:column;min-height:32px;min-width:32px;padding:4px 9px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--u-t1);font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;text-shadow:none}
+html:root body .edx .edx-b:hover,html:root body .edx-mini .edx-b:hover,html:root body .edx-pop .edx-b:hover{background:var(--u-s2);border-color:var(--u-ln2)}
+html:root body .edx .edx-b:focus-visible,html:root body .edx-mini .edx-b:focus-visible,.edx-sel:focus-visible,.edx-in:focus-visible,.edx-sq:focus-visible,.edx-tab:focus-visible{outline:2px solid var(--u-ac);outline-offset:1px}
+html:root body .edx .edx-b.on,html:root body .edx-mini .edx-b.on{background:var(--u-acs);border-color:var(--u-ac);color:var(--u-acf);font-weight:700}
+html:root body .edx .edx-b:disabled{color:var(--u-t3);opacity:.6;cursor:not-allowed}
+.edx-a{font-weight:700;font-size:15px;line-height:1}.edx-ab{font-size:13px}
+.edx-bar{display:block;width:16px;height:3px;border-radius:2px;background:var(--c,var(--u-t2))}
+html:root body .edx .edx-sel,html:root body .edx-mini .edx-sel,html:root body .edx .edx-in,html:root body .edx input[type=number]{background:var(--u-bg);color:var(--u-t1);border:1px solid var(--u-ln2);border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;min-height:32px;max-width:150px}
+html:root body .edx .edx-s-font,html:root body .edx-mini .edx-s-font{width:128px}html:root body .edx .edx-s-size,html:root body .edx-mini .edx-s-size{width:66px}
+html:root body .edx .edx-in{min-width:120px}html:root body .edx input[type=number]{width:62px}
+.edx-sel option{background:var(--u-s1);color:var(--u-t1)}
+.edx-in::placeholder{color:var(--u-t3);opacity:1}
+.edx-lb{display:flex;align-items:center;gap:6px;color:var(--u-t1)}
+.edx-wc{color:var(--u-t2);padding:0 6px}
+/* palet + mini toolbar: latar solid */
+html:root body .edx-pop,html:root body .edx-mini{position:fixed;z-index:2000;background:var(--u-s1);color:var(--u-t1);border:1px solid var(--u-ln2);border-radius:12px;box-shadow:0 14px 34px -12px var(--u-sh);font-size:13px}
+.edx-pop[hidden],.edx-mini[hidden]{display:none}
+.edx-pop{padding:10px;width:208px}.edx-pt{font-weight:600;margin-bottom:8px;color:var(--u-t1)}
+.edx-sw{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}
+html:root body .edx-pop .edx-sq{width:30px;height:30px;border-radius:8px;border:2px solid var(--u-ln2);cursor:pointer;padding:0}
+html:root body .edx-pop .edx-sq:hover{border-color:var(--u-t1)}
+.edx-pop .edx-wide{width:100%;flex-direction:row}
+.edx-mini{display:flex;align-items:center;gap:3px;padding:5px 6px;flex-wrap:nowrap}
+/* lembar dokumen */
+.edx-desk{background:var(--u-s2);border:1px solid var(--u-ln);border-radius:14px;padding:22px 14px;margin-top:10px}
+html:root body .edx-desk .edx-sheet{max-width:820px;margin:0 auto;background:var(--u-s1);color:var(--u-t1);border:1px solid var(--u-ln2);border-radius:6px;padding:44px 52px;min-height:62vh;max-height:none;overflow:visible;box-shadow:0 8px 24px -14px var(--u-sh);font-size:16px;line-height:1.8;text-shadow:none}
+.edx-desk[data-w=sempit] .edx-sheet{max-width:640px}.edx-desk[data-w=lebar] .edx-sheet{max-width:1060px}
+html:root body .edx-desk .edx-sheet:focus{border-color:var(--u-ac);box-shadow:0 0 0 3px var(--u-acs)}
+html:root body .edx-desk .edx-sheet:empty:before{color:var(--u-t3);opacity:1}
+html:root body .edx-desk .edx-sheet :where(p,div,li,ul,ol,h2,h3,h4,blockquote,td,th,span,b,i,u,s,strike,strong,em,small):not([class*=tc]):not([class*=hl]){color:inherit;text-shadow:none;opacity:1}
+.edx-sheet a{color:var(--u-ac)}html[data-theme=dark] .edx-sheet a{color:var(--u-acf)}
+.edx-sheet p,.edx-sheet div{margin:0 0 .8em}
+#mBox:has(.edx-desk){width:min(1100px,96vw);max-width:96vw}
+/* format dokumen (juga tampil di halaman baca) */
+:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .fs1{font-size:.67em}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .fs2{font-size:.83em}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .fs4{font-size:1.17em}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .fs5{font-size:1.5em}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .fs6{font-size:2em}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .fs7{font-size:3em}
+:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .ff1{font-family:Arial,sans-serif}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .ff2{font-family:"Times New Roman",serif}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .ff3{font-family:Georgia,serif}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .ff4{font-family:"Courier New",monospace}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .ff5{font-family:Verdana,sans-serif}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .ff6{font-family:"Trebuchet MS",sans-serif}
+:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .hl1{background:#fff176;color:#1a1a1a}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .hl2{background:#a5d6a7;color:#1a1a1a}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .hl3{background:#80deea;color:#1a1a1a}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .hl4{background:#f48fb1;color:#1a1a1a}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .hl5{background:#ffcc80;color:#1a1a1a}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .hl6{background:#ce93d8;color:#1a1a1a}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .hl7{background:#cfd8dc;color:#1a1a1a}
+:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .tc1{color:#e53935}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .tc2{color:#ef6c00}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .tc3{color:#c79100}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .tc4{color:#2e9e50}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .tc5{color:#00897b}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .tc6{color:#1e88e5}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .tc7{color:#5c6bc0}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .tc8{color:#ab47bc}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .tc9{color:#d81b60}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .tc10{color:#8d8d8d}
+:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .ls-1{line-height:1.15}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .ls-2{line-height:1.5}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .ls-3{line-height:2}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .ls-4{line-height:2.5}
+:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .edx-t{border-collapse:collapse;width:100%;margin:0 0 1em}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .edx-t td,:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .edx-t th{border:1px solid rgba(128,128,128,.65);padding:6px 10px;min-width:40px;vertical-align:top}
+:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) hr{border:0;border-top:1px solid rgba(128,128,128,.65);margin:1em 0}
+@media(max-width:760px){.edx{top:70px}.edx-panel{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}.edx-g{flex:none}.edx-tabs{overflow-x:auto;flex-wrap:nowrap}html:root body .edx-desk .edx-sheet{padding:22px 16px}.edx-desk{padding:12px 6px}}
 </style>
 </head>
 <body>
@@ -4224,17 +4282,18 @@ const thumb=b=>{ if(safe(b.gambar)) return b.gambar; const k=catOf(b), t=esc((b.
 const ringkas=b=>b.ringkasan||plainOf(b.isi).slice(0,150)+(plainOf(b.isi).length>150?'…':'');
 
 /* ---- sanitasi HTML isi artikel (daftar putih) ---- */
-const OKT=new Set('P H2 H3 H4 B STRONG I EM U S STRIKE FONT UL OL LI A BR BLOCKQUOTE FIGURE FIGCAPTION IMG DIV SPAN'.split(' '));
+const OKT=new Set('P H2 H3 H4 B STRONG I EM U S STRIKE FONT UL OL LI A BR BLOCKQUOTE FIGURE FIGCAPTION IMG DIV SPAN TABLE THEAD TBODY TR TD TH HR'.split(' '));
 function clean(html){
   const root=document.createElement('div'); root.innerHTML=html;
   (function walk(n){ [...n.childNodes].forEach(c=>{
     if(c.nodeType===3) return; if(c.nodeType!==1){ c.remove(); return; }
     if(!OKT.has(c.tagName)){ if(/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|SVG|FORM|INPUT)$/.test(c.tagName)) c.remove(); else { walk(c); c.replaceWith(...c.childNodes); } return; }
     const al=(c.style&&c.style.textAlign)||c.getAttribute('align')||'', cl=/^(left|center|right|justify)$/.test(al)?'al-'+al:'';
-    const href=c.tagName==='A'?c.getAttribute('href'):'', src=c.tagName==='IMG'?c.getAttribute('src'):'', alt=c.getAttribute('alt')||'', fz=c.tagName==='FONT'?parseInt(c.getAttribute('size'),10):0, kfs=(c.tagName==='SPAN'&&/^fs[1-7]$/.test(c.className))?c.className:'';
+    const href=c.tagName==='A'?c.getAttribute('href'):'', src=c.tagName==='IMG'?c.getAttribute('src'):'', alt=c.getAttribute('alt')||'', kf=(c.tagName==='SPAN'||c.tagName==='FONT')?window.edxFmt(c):'', kb=window.edxBlk(c);
     [...c.attributes].forEach(a=>c.removeAttribute(a.name));
-    if(cl) c.className=cl; if(kfs) c.className=kfs;
-    if(c.tagName==='FONT'){ walk(c); if(fz>=1&&fz<=7&&fz!==3){ const sp=document.createElement('span'); sp.className='fs'+fz; sp.append(...c.childNodes); c.replaceWith(sp); } else c.replaceWith(...c.childNodes); return; }
+    if(cl) c.className=cl; if(kb) c.className=kb; if(kf) c.className=kf; if(c.tagName==='TABLE') c.className='edx-t';
+    if(c.tagName==='FONT'){ walk(c); if(kf){ const sp=document.createElement('span'); sp.className=kf; sp.append(...c.childNodes); c.replaceWith(sp); } else c.replaceWith(...c.childNodes); return; }
+    if(c.tagName==='SPAN'&&!kf){ walk(c); c.replaceWith(...c.childNodes); return; }
     if(c.tagName==='A'){ if(/^(https?:\/\/|mailto:)/i.test(href||'')){ c.setAttribute('href',href); c.setAttribute('target','_blank'); c.setAttribute('rel','noopener noreferrer'); } else { c.replaceWith(...c.childNodes); return; } }
     if(c.tagName==='IMG'){ if(!safe(src)){ c.remove(); return; } c.setAttribute('src',src); c.setAttribute('alt',alt.slice(0,200)); c.className='in'; }
     walk(c); }); })(root);
@@ -4333,17 +4392,8 @@ function formTulis(){
    <label>Keterangan foto (caption)<input name="caption" maxlength="200" value="${v('caption')}"></label>
    <div class="rr-cre ${cre?'on':''} grid c2" id="rrCre"><label>Jenis karya<select name="jenis" id="rrJenis">${(JK[kk]||[]).map(j=>`<option ${S&&S.jenis===j?'selected':''}>${j}</option>`).join('')}</select></label><label id="rrMed" ${kk==='galeri-riuh'?'':'hidden'}>Medium / alat (opsional)<input name="medium" maxlength="80" value="${v('medium')}" placeholder="Mis. digital, cat air, kamera"></label></div>
    <label>Asal / instansi penulis atau kreator (opsional)<input name="asal" maxlength="100" value="${v('asal')}" placeholder="Mis. IMM FPH, UMY, komunitas, umum"></label>
-   <div class="ed rr-ed-wrap"><div class="ed-bar" role="toolbar" aria-label="Format teks">
-    <select id="rrHead" data-act="rrHead" aria-label="Gaya paragraf"><option value="p">Paragraf</option><option value="h2">Judul bagian</option><option value="h3">Subjudul</option></select>
-    <select id="rrSize" aria-label="Ukuran teks"><option value="2">Kecil</option><option value="3" selected>Normal</option><option value="4">Besar</option><option value="5">Lebih besar</option><option value="6">Judul</option></select>
-    ${tb('bold','<b>B</b>','Tebal')}${tb('italic','<i>I</i>','Miring')}${tb('underline','<u>U</u>','Garis bawah')}${tb('strikeThrough','<s>S</s>','Coret')}<span class="sep"></span>
-    ${tb('justifyLeft','Kiri','Rata kiri')}${tb('justifyCenter','Tengah','Rata tengah')}${tb('justifyRight','Kanan','Rata kanan')}${tb('justifyFull','Rata','Rata kiri-kanan')}<span class="sep"></span>
-    ${tb('insertUnorderedList','• Daftar','Daftar poin')}${tb('insertOrderedList','1. Daftar','Daftar bernomor')}${tb('outdent','⇤','Kurangi indentasi')}${tb('indent','⇥','Tambah indentasi')}<span class="sep"></span>
-    ${tb('undo','↶','Urungkan')}${tb('redo','↷','Ulangi')}${tb('removeFormat','Bersihkan','Hapus format')}<span class="sep"></span>
-    <button type="button" class="btn btn-g sm" data-act="rrLinkOpen">Tautan</button><span class="rr-link" id="rrLink"><input id="rrUrl" type="url" placeholder="https://" aria-label="Alamat tautan"><button type="button" class="btn btn-w sm" data-act="rrLinkOk">Pasang</button></span>
-    <button type="button" class="btn btn-g sm" data-act="rrImg">Sisipkan gambar</button><input type="file" id="rrImgIn" accept="image/*" hidden>
-    <button type="button" class="btn btn-b sm" data-act="rrPrev">Pratinjau</button></div>
-    <div id="rrBody" class="rr-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Isi artikel" data-ph="Tulis isi artikel di sini. Untuk Galeri Riuh, ceritakan konsep atau pesan karyamu.">${S?bodyHtml(S):''}</div></div>
+   <div class="ed rr-ed-wrap">${window.edxRibbon({img:true,prev:true})}
+    <div class="edx-desk" data-w="${window.EDX.lebar}"><div id="rrBody" data-edx="1" class="rr-body edx-sheet" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Isi artikel" data-ph="Tulis isi artikel di sini. Untuk Galeri Riuh, ceritakan konsep atau pesan karyamu.">${S?bodyHtml(S):''}</div></div></div>
    <small id="rrCount">0 kata</small>
    <div class="grid c2"><label>Lokasi kejadian (opsional)<input name="lokasi" maxlength="120" value="${v('lokasi')}"></label><label>Sumber / narasumber (opsional)<input name="sumber" maxlength="200" value="${v('sumber')}"></label></div>
    <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="unggulan" ${S&&S.unggulan?'checked':''}> Jadikan artikel unggulan</label>
@@ -10820,17 +10870,18 @@ setInterval(async()=>{ if(!ME||ME.status!=='aktif'||document.hidden||arsip()||!m
    =================================================================== */
 const PHX={akses:[],shared:[],sg:'',sel:null,draft:null,has:false};
 const phNAkses=id=>PHX.akses.filter(a=>a.c===id).length;
-const PHT=new Set('P DIV H2 H3 H4 B STRONG I EM U S STRIKE UL OL LI BR BLOCKQUOTE SPAN FONT A'.split(' '));
+const PHT=new Set('P DIV H2 H3 H4 B STRONG I EM U S STRIKE UL OL LI BR BLOCKQUOTE SPAN FONT A TABLE THEAD TBODY TR TD TH HR'.split(' '));
 function phClean(h){ const d=new DOMParser().parseFromString('<body>'+String(h||'')+'</body>','text/html').body;
   (function w(n){ [...n.childNodes].forEach(c=>{ if(c.nodeType===3) return; if(c.nodeType!==1){ c.remove(); return; }
     const t=c.tagName; if(!PHT.has(t)){ if(/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|SVG|FORM|INPUT|TEXTAREA|SELECT|BUTTON|IMG)$/.test(t)){ c.remove(); return; } w(c); c.replaceWith(...c.childNodes); return; }
-    const al=(c.style&&c.style.textAlign)||c.getAttribute('align')||'', href=t==='A'?c.getAttribute('href')||'':'', fz=t==='FONT'?parseInt(c.getAttribute('size'),10):0, kfs=(t==='SPAN'&&/^fs[1-7]$/.test(c.className))?c.className:'';
+    const href=t==='A'?c.getAttribute('href')||'':'', kf=(t==='SPAN'||t==='FONT')?window.edxFmt(c):'', kb=window.edxBlk(c);
     [...c.attributes].forEach(a=>c.removeAttribute(a.name));
-    if(/^(left|center|right|justify)$/.test(al)) c.className='al-'+al; if(kfs) c.className=kfs;
-    if(t==='A'){ if(/^https?:\/\//i.test(href)){ c.setAttribute('href',href); c.setAttribute('target','_blank'); c.setAttribute('rel','noopener noreferrer'); } else { w(c); c.replaceWith(...c.childNodes); return; } }
-    if(t==='FONT'){ w(c); if(fz>=1&&fz<=7&&fz!==3){ const sp=document.createElement('span'); sp.className='fs'+fz; sp.append(...c.childNodes); c.replaceWith(sp); } else c.replaceWith(...c.childNodes); return; }
+    if(kb) c.className=kb; if(kf) c.className=kf; if(t==='TABLE') c.className='edx-t';
+    if(t==='A'){ if(/^(https?:\/\/|mailto:)/i.test(href)){ c.setAttribute('href',href); c.setAttribute('target','_blank'); c.setAttribute('rel','noopener noreferrer'); } else { w(c); c.replaceWith(...c.childNodes); return; } }
+    if(t==='FONT'){ w(c); if(kf){ const sp=document.createElement('span'); sp.className=kf; sp.append(...c.childNodes); c.replaceWith(sp); } else c.replaceWith(...c.childNodes); return; }
+    if(t==='SPAN'&&!kf){ w(c); c.replaceWith(...c.childNodes); return; }
     w(c); }); })(d); return d.innerHTML; }
-const phBody=t=>{ t=String(t||''); return /^\s*<(p|div|h[1-4]|ul|ol|blockquote|br|b|i|u|s|span|font|strong|em)\b/i.test(t)?phClean(t):esc(t).replace(/\n/g,'<br>'); };
+const phBody=t=>{ t=String(t||''); return /^\s*<(p|div|h[1-4]|ul|ol|blockquote|br|b|i|u|s|span|font|strong|em|table|hr)\b/i.test(t)?phClean(t):esc(t).replace(/\n/g,'<br>'); };
 const phPlain=h=>{ const d=document.createElement('div'); d.innerHTML=phClean(h); return T(d.textContent); };
 const phPush=(id,judul,isi)=>sb.rpc('ph_live_push',{p_id:id,p_judul:T(judul).slice(0,120),p_isi:isi});
 const phSt=m=>{ const e=document.getElementById('phLiveSt'); if(e) e.textContent=m; };
@@ -10862,7 +10913,7 @@ MODALS.phroom=d=>{ if(!isPH4(ME)) return {t:'Ruang PH',h:'<p class="muted">Khusu
   const id=p?p.id:uid(), html=p?phBody(p.isi):''; PHX.draft={id,isNew:!p,saved:false,dirty:false,orig:p?{judul:p.judul,isi:html}:null};
   if(p) setTimeout(()=>phPush(p.id,p.judul,html),0);
   return {t:p?'Edit catatan':'Catatan baru',h:`<form data-form="phroom" data-id="${esc(id)}" class="stack"><label>Judul<input name="judul" id="phJudul" required maxlength="120" value="${esc(p?p.judul:'')}"></label>
-    <div class="ed"><span class="muted" style="font-size:13px">Isi catatan</span>${phBar()}<div id="phBody" class="ph-rich" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Isi catatan" data-ph="Tulis catatan di sini…">${html}</div></div>
+    <div class="ed"><span class="muted" style="font-size:13px">Isi catatan</span>${window.edxRibbon({})}<div class="edx-desk" data-w="${window.EDX.lebar}"><div id="phBody" data-edx="1" class="ph-rich edx-sheet" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Isi catatan" data-ph="Tulis catatan di sini…">${html}</div></div></div>
     <small class="ph-st" id="phLiveSt">Anggota yang diberi akses melihat tulisan ini secara langsung.</small>
     <button class="btn btn-w wide" type="submit">Simpan</button></form>`}; };
 FORM.phroom=(fd,f)=>sekali(f,async()=>{ if(!isPH4(ME)) return; const b=document.getElementById('phBody'), judul=T(fd.get('judul')), isi=b?phClean(b.innerHTML):'';
@@ -10920,6 +10971,136 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
   render(); toast('Percakapan dihapus dari daftar. Riwayat chat tetap tersimpan.');
   sb.rpc('chat_hide_set',{p_room:id,p_hide:true}).then(r=>{ if(r.error||r.data!=='ok'){ if(prev==null) delete CHATX.hid[id]; else CHATX.hid[id]=prev; render(); err(r.error?SRV72(r.error.message):'Gagal menyembunyikan percakapan.'); } else muatHid(); }); },true);
 window.addEventListener('hashchange',()=>{ const m=location.hash.match(/#\/chat\/([^/?]+)/); if(m&&CHATX.hid[m[1]]!=null){ delete CHATX.hid[m[1]]; sb.rpc('chat_hide_set',{p_room:m[1],p_hide:false}); } });
+
+/* ===== v73 · Ribbon editor bersama (Ruang Riuh + Catatan PH) ===== */
+const EDX={ed:null,sel:null,tab:'home',ciut:false,lebar:'normal',paint:null,miniBusy:false,lastBtn:null,raf:0,
+  fonts:[['Bawaan',''],['Arial','Arial, sans-serif'],['Times New Roman','"Times New Roman", serif'],['Georgia','Georgia, serif'],['Courier New','"Courier New", monospace'],['Verdana','Verdana, sans-serif'],['Trebuchet MS','"Trebuchet MS", sans-serif']],
+  sizes:[[1,8],[2,10],[3,12],[4,14],[5,18],[6,24],[7,36]],
+  c:['#e53935','#ef6c00','#c79100','#2e9e50','#00897b','#1e88e5','#5c6bc0','#ab47bc','#d81b60','#8d8d8d'],
+  cn:['Merah','Jingga','Emas','Hijau','Teal','Biru','Nila','Ungu','Merah muda','Abu-abu'],
+  h:['#fff176','#a5d6a7','#80deea','#f48fb1','#ffcc80','#ce93d8','#cfd8dc'],
+  hn:['Kuning','Hijau','Biru muda','Merah muda','Jingga','Ungu','Abu-abu']};
+window.EDX=EDX;
+const edxRgb=v=>{ v=String(v||'').trim().toLowerCase(); let m=/^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(v); if(m){ let h=m[1]; if(h.length===3) h=h.replace(/./g,'$&$&'); return [0,2,4].map(i=>parseInt(h.substr(i,2),16)); }
+  m=/^rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)(?:[ ,/]+([\d.]+))?/.exec(v); if(m){ if(m[4]!==undefined&&parseFloat(m[4])===0) return null; return [+m[1],+m[2],+m[3]]; } return null; };
+const edxNear=(v,list)=>{ const a=edxRgb(v); if(!a) return 0; if(a[0]===1&&a[1]===1&&a[2]===1) return 0; let b=-1,bd=1e9;
+  list.forEach((h,i)=>{ const c=edxRgb(h), d=(a[0]-c[0])**2+(a[1]-c[1])**2+(a[2]-c[2])**2; if(d<bd){ bd=d; b=i; } }); return bd<=9000?b+1:0; };
+window.edxFmt=function(c){ const st=c.style||{}, cl=c.className||'', k=[];
+  let fs=c.tagName==='FONT'?parseInt(c.getAttribute('size'),10):0, m=/\bfs([1-7])\b/.exec(cl); if(m) fs=+m[1];
+  const kw={'x-small':1,'small':2,'medium':3,'large':4,'x-large':5,'xx-large':6,'xxx-large':7}[String(st.fontSize||'').toLowerCase()]; if(kw) fs=kw;
+  if(fs>=1&&fs<=7&&fs!==3) k.push('fs'+fs);
+  m=/\btc(\d+)\b/.exec(cl); let ci=m?+m[1]:edxNear((c.tagName==='FONT'&&c.getAttribute('color'))||st.color||'',EDX.c); if(ci>=1&&ci<=EDX.c.length) k.push('tc'+ci);
+  m=/\bhl(\d+)\b/.exec(cl); let hi=m?+m[1]:edxNear(st.backgroundColor||'',EDX.h); if(hi>=1&&hi<=EDX.h.length) k.push('hl'+hi);
+  m=/\bff(\d+)\b/.exec(cl); let fi=m?+m[1]:0; if(!fi){ const f=String((c.tagName==='FONT'&&c.getAttribute('face'))||st.fontFamily||'').replace(/["']/g,'').toLowerCase(); for(let i=1;i<EDX.fonts.length;i++){ if(f.includes(EDX.fonts[i][0].toLowerCase())){ fi=i; break; } } }
+  if(fi>=1&&fi<EDX.fonts.length) k.push('ff'+fi);
+  return k.join(' '); };
+window.edxBlk=function(c){ if(!/^(P|DIV|H2|H3|H4|LI|UL|OL|BLOCKQUOTE|TD|TH)$/.test(c.tagName)) return ''; const k=[], cl=c.className||'';
+  const al=(c.style&&c.style.textAlign)||c.getAttribute('align')||'', m=/\bal-(left|center|right|justify)\b/.exec(cl);
+  if(/^(left|center|right|justify)$/.test(al)) k.push('al-'+al); else if(m) k.push(m[0]);
+  const l=/\bls-([1-4])\b/.exec(cl); if(l) k.push(l[0]); return k.join(' '); };
+
+/* ---------- pembangun ribbon ---------- */
+const edxB=(c,l,t,x='')=>`<button type="button" class="edx-b" data-act="edx" data-c="${c}" title="${t}" aria-label="${t}" ${x}>${l}</button>`;
+const edxT=(c,l,t)=>`<button type="button" class="edx-b" data-act="edx" data-c="${c}" data-st="${c}" aria-pressed="false" title="${t}" aria-label="${t}">${l}</button>`;
+const edxG=(n,h)=>`<div class="edx-g"><div class="edx-gr">${h}</div><div class="edx-gl">${n}</div></div>`;
+const edxSel=(k,t,opts,v)=>`<select class="edx-sel edx-s-${k}" data-edxsel="${k}" title="${t}" aria-label="${t}">${opts.map(o=>`<option value="${o[0]}"${String(o[0])===String(v)?' selected':''}>${o[1]}</option>`).join('')}</select>`;
+const edxFontSel=()=>edxSel('font','Jenis font',EDX.fonts.map((f,i)=>[i,f[0]]),0);
+const edxSizeSel=()=>edxSel('size','Ukuran font',EDX.sizes.map(s=>[s[0],s[1]]),3);
+const edxColorBtns=()=>`<button type="button" class="edx-b edx-col" data-act="edxPal" data-k="c" title="Warna teks" aria-label="Warna teks"><span class="edx-a">A</span><i class="edx-bar" id="edxBarC"></i></button><button type="button" class="edx-b edx-col" data-act="edxPal" data-k="h" title="Warna sorotan teks" aria-label="Warna sorotan teks"><span class="edx-a edx-ab">ab</span><i class="edx-bar" id="edxBarH"></i></button>`;
+window.edxRibbon=function(o){ o=o||{}; const ls=[['0','Bawaan'],['1','1,15'],['2','1,5'],['3','2,0'],['4','2,5']];
+  const home=edxG('Clipboard',edxB('paste','Tempel','Tempel (Ctrl+V)')+edxB('cut','Potong','Potong (Ctrl+X)')+edxB('copy','Salin','Salin (Ctrl+C)')+edxB('paint','Kuas','Salin format (Format Painter)'))
+   +edxG('Font',`<div class="edx-r2"><div class="edx-r">${edxFontSel()}${edxSizeSel()}</div><div class="edx-r">${edxT('bold','<b>B</b>','Tebal (Ctrl+B)')}${edxT('italic','<i>I</i>','Miring (Ctrl+I)')}${edxT('underline','<u>U</u>','Garis bawah (Ctrl+U)')}${edxT('strikeThrough','<s>S</s>','Coret')}${edxColorBtns()}${edxB('removeFormat','Bersihkan','Hapus semua format')}</div></div>`)
+   +edxG('Paragraph',`<div class="edx-r2"><div class="edx-r">${edxT('insertUnorderedList','• Poin','Daftar poin')}${edxT('insertOrderedList','1. Nomor','Daftar bernomor')}${edxB('outdent','⇤','Kurangi indentasi')}${edxB('indent','⇥','Tambah indentasi')}</div><div class="edx-r">${edxT('justifyLeft','Kiri','Rata kiri')}${edxT('justifyCenter','Tengah','Rata tengah')}${edxT('justifyRight','Kanan','Rata kanan')}${edxT('justifyFull','Rata','Rata kiri-kanan')}</div></div>`);
+  const ins=edxG('Tabel',`<label class="edx-lb">Baris <input id="edxR" type="number" min="1" max="20" value="3" inputmode="numeric"></label><label class="edx-lb">Kolom <input id="edxC" type="number" min="1" max="8" value="3" inputmode="numeric"></label>${edxB('table','Sisipkan tabel','Sisipkan tabel')}`)
+   +(o.img?edxG('Gambar','<button type="button" class="edx-b" data-act="rrImg" title="Sisipkan gambar" aria-label="Sisipkan gambar">Sisipkan gambar</button><input type="file" id="rrImgIn" accept="image/*" hidden>'):'')
+   +edxG('Tautan',`<input id="edxUrl" type="url" class="edx-in" placeholder="https://" aria-label="Alamat tautan">${edxB('link','Pasang','Pasang tautan pada teks terpilih')}${edxB('unlink','Hapus','Hapus tautan')}`)
+   +edxG('Garis',edxB('hr','Garis horizontal','Sisipkan garis horizontal'));
+  const lay=edxG('Gaya',edxSel('head','Gaya paragraf',[['p','Paragraf'],['h2','Judul bagian'],['h3','Subjudul'],['h4','Judul kecil']],'p'))
+   +edxG('Jarak',`<label class="edx-lb">Spasi baris ${edxSel('ls','Spasi baris',ls,0)}</label>`)
+   +edxG('Halaman',`<label class="edx-lb">Lebar lembar ${edxSel('width','Lebar lembar',[['sempit','Sempit'],['normal','Normal'],['lebar','Lebar']],EDX.lebar)}</label>`);
+  const rev=edxG('Cari',`<input id="edxF" class="edx-in" placeholder="Cari…" aria-label="Kata yang dicari">${edxB('find','Cari','Cari berikutnya')}`)
+   +edxG('Ganti',`<input id="edxP" class="edx-in" placeholder="Ganti dengan…" aria-label="Pengganti">${edxB('rep','Ganti','Ganti yang terpilih')}${edxB('repall','Ganti semua','Ganti semua kemunculan')}`)
+   +edxG('Pilih',edxB('selectAll','Pilih semua','Pilih seluruh teks')+`<span class="edx-wc" id="edxWc">0 kata</span>`)
+   +(o.prev?edxG('Tampilan',`<button type="button" class="edx-b" data-act="rrPrev" title="Pratinjau karya" aria-label="Pratinjau karya">Pratinjau</button>`):'');
+  const tabs=[['home','Home',home],['insert','Insert',ins],['layout','Layout',lay],['review','Review',rev]];
+  return `<div class="edx${EDX.ciut?' ciut':''}" role="group" aria-label="Toolbar editor"><div class="edx-tabs" role="tablist">${tabs.map(t=>`<button type="button" role="tab" class="edx-tab" data-act="edxTab" data-tab="${t[0]}" aria-selected="${EDX.tab===t[0]}">${t[1]}</button>`).join('')}<span class="edx-sp"></span>${edxB('undo','↶ Urungkan','Urungkan (Ctrl+Z)')}${edxB('redo','↷ Ulangi','Ulangi (Ctrl+Y)')}<button type="button" class="edx-b edx-cl" data-act="edxCiut" title="Ciutkan / bentangkan toolbar" aria-label="Ciutkan atau bentangkan toolbar" aria-expanded="${!EDX.ciut}">${EDX.ciut?'▾':'▴'}</button></div>${tabs.map(t=>`<div class="edx-panel" role="tabpanel" data-p="${t[0]}"${EDX.tab===t[0]?'':' hidden'}>${t[2]}</div>`).join('')}</div>`; };
+
+/* ---------- inti perintah ---------- */
+const edxOf=n=>{ const el=n&&(n.nodeType===1?n:n.parentElement); return el&&el.closest?el.closest('[data-edx]'):null; };
+const edxEd=()=>(EDX.ed&&document.getElementById(EDX.ed))||document.querySelector('[data-edx]');
+function edxFocus(){ const e=edxEd(); if(!e) return null; e.focus(); if(EDX.sel){ const s=getSelection(); s.removeAllRanges(); s.addRange(EDX.sel); } return e; }
+function edxDo(c,v,css){ const e=edxFocus(); if(!e) return false; try{ document.execCommand('styleWithCSS',false,!!css); document.execCommand('defaultParagraphSeparator',false,'p'); }catch(_){}
+  let ok=false; try{ ok=document.execCommand(c,false,v==null?null:v); }catch(_){} const s=getSelection(); if(s.rangeCount&&e.contains(s.anchorNode)) EDX.sel=s.getRangeAt(0).cloneRange();
+  e.dispatchEvent(new Event('input',{bubbles:true})); edxState(); return ok; }
+function edxState(){ const e=edxEd(), s=getSelection(); if(!e||!s.rangeCount||!e.contains(s.anchorNode)) return;
+  document.querySelectorAll('.edx [data-st],.edx-mini [data-st]').forEach(b=>{ let on=false; try{ on=document.queryCommandState(b.dataset.st); }catch(_){} b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); });
+  let fn=''; try{ fn=String(document.queryCommandValue('fontName')||'').replace(/["']/g,'').toLowerCase(); }catch(_){}
+  let fi=0; for(let i=1;i<EDX.fonts.length;i++) if(fn&&fn.includes(EDX.fonts[i][0].toLowerCase())){ fi=i; break; }
+  let fz=3; try{ fz=parseInt(document.queryCommandValue('fontSize'),10)||3; }catch(_){}
+  document.querySelectorAll('.edx-s-font').forEach(x=>{ if(document.activeElement!==x) x.value=String(fi); }); document.querySelectorAll('.edx-s-size').forEach(x=>{ if(document.activeElement!==x) x.value=String(fz); });
+  const wc=document.getElementById('edxWc'); if(wc) wc.textContent=(T(e.textContent).split(/\s+/).filter(Boolean).length)+' kata'; }
+function edxApply(){ document.querySelectorAll('.edx').forEach(r=>{ r.classList.toggle('ciut',EDX.ciut); r.querySelectorAll('.edx-tab').forEach(t=>t.setAttribute('aria-selected',String(t.dataset.tab===EDX.tab))); r.querySelectorAll('.edx-panel').forEach(p=>{ p.hidden=p.dataset.p!==EDX.tab; }); const c=r.querySelector('.edx-cl'); if(c){ c.textContent=EDX.ciut?'▾':'▴'; c.setAttribute('aria-expanded',String(!EDX.ciut)); } });
+  document.querySelectorAll('.edx-desk').forEach(d=>d.dataset.w=EDX.lebar); }
+let edxPT=null; const edxPref=()=>{ clearTimeout(edxPT); edxPT=setTimeout(()=>{ try{ sb.rpc('editor_pref_set',{p:{tab:EDX.tab,ciut:EDX.ciut,lebar:EDX.lebar}}); }catch(_){} },800); };
+async function edxLoad(){ if(!ME||ME.status!=='aktif'||!AKUN) return; try{ const r=await sb.rpc('editor_pref_get'); if(r.error||!r.data) return; const d=r.data; if(d.tab) EDX.tab=d.tab; if(typeof d.ciut==='boolean') EDX.ciut=d.ciut; if(d.lebar) EDX.lebar=d.lebar; edxApply(); }catch(_){} }
+setTimeout(edxLoad,2800);
+
+function edxLS(n){ const e=edxFocus(); if(!e) return; const s=getSelection(); if(!s.rangeCount) return; if(!e.children.length&&e.textContent) e.innerHTML='<p>'+e.innerHTML+'</p>'; const r=s.rangeCount?s.getRangeAt(0):null; if(!r) return;
+  [...e.children].forEach(b=>{ if(!r.intersectsNode(b)&&e.children.length>1) return; b.className=String(b.className).replace(/\bls-\d\b/g,'').trim(); if(n) b.classList.add('ls-'+n); }); e.dispatchEvent(new Event('input',{bubbles:true})); }
+function edxFind(){ const q=($('#edxF')||{}).value; if(!q) return toast('Isi kata yang dicari.','err'); const e=edxFocus(); if(!e) return;
+  let ok=window.find(q,false,false,true,false,false,false); if(!ok||!e.contains(getSelection().anchorNode)){ getSelection().collapse(e,0); ok=window.find(q,false,false,true,false,false,false); }
+  if(!ok||!e.contains(getSelection().anchorNode)) return toast('Tidak ditemukan.','err'); EDX.sel=getSelection().getRangeAt(0).cloneRange(); }
+function edxRep(all){ const q=($('#edxF')||{}).value, r=($('#edxP')||{}).value||''; if(!q) return toast('Isi kata yang dicari.','err'); const e=edxEd(); if(!e) return;
+  if(all){ const re=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'); let n=0; const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT); const ts=[]; while(w.nextNode()) ts.push(w.currentNode);
+    ts.forEach(t=>{ const v=t.nodeValue.replace(re,()=>{ n++; return r; }); if(v!==t.nodeValue) t.nodeValue=v; }); e.dispatchEvent(new Event('input',{bubbles:true})); return toast(n?n+' kemunculan diganti.':'Tidak ditemukan.',n?'ok':'err'); }
+  const s=getSelection(); if(s.rangeCount&&e.contains(s.anchorNode)&&!s.isCollapsed&&s.toString().toLowerCase()===q.toLowerCase()){ edxDo('insertText',r); } edxFind(); }
+function edxTable(){ let r=Math.min(20,Math.max(1,+($('#edxR')||{}).value||3)), c=Math.min(8,Math.max(1,+($('#edxC')||{}).value||3)); let h='<table class="edx-t"><tbody>'; for(let i=0;i<r;i++){ h+='<tr>'+'<td><br></td>'.repeat(c)+'</tr>'; } edxDo('insertHTML',h+'</tbody></table><p><br></p>'); }
+function edxLink(){ let u=T(($('#edxUrl')||{}).value||''); if(u&&!/^(https?:\/\/|mailto:)/i.test(u)&&/\.[a-z]{2,}/i.test(u)) u='https://'+u; if(!/^(https?:\/\/|mailto:)/i.test(u)) return toast('Tautan harus diawali http://, https:// atau mailto:','err');
+  const e=edxFocus(); if(!e) return; const s=getSelection(); if(s.isCollapsed) edxDo('insertHTML','<a href="'+esc(u)+'">'+esc(u)+'</a>&nbsp;'); else edxDo('createLink',u); $('#edxUrl').value=''; }
+function edxPaint(){ const e=edxEd(); if(!e) return; if(EDX.paint){ EDX.paint=null; edxPaintUi(); return; } const q=c=>{ try{ return document.queryCommandState(c); }catch(_){ return false; } }, v=c=>{ try{ return document.queryCommandValue(c); }catch(_){ return ''; } };
+  EDX.paint={b:q('bold'),i:q('italic'),u:q('underline'),s:q('strikeThrough'),face:v('fontName'),size:v('fontSize'),col:v('foreColor'),hl:v('hiliteColor')}; edxPaintUi(); toast('Kuas format aktif: blok teks tujuan.'); }
+const edxPaintUi=()=>document.querySelectorAll('[data-c="paint"]').forEach(b=>{ b.classList.toggle('on',!!EDX.paint); b.setAttribute('aria-pressed',String(!!EDX.paint)); });
+function edxPaintApply(){ const p=EDX.paint, e=edxEd(); if(!p||!e) return; const s=getSelection(); if(!s.rangeCount||s.isCollapsed||!e.contains(s.anchorNode)) return; EDX.paint=null; edxPaintUi();
+  const q=c=>{ try{ return document.queryCommandState(c); }catch(_){ return false; } }; [['bold',p.b],['italic',p.i],['underline',p.u],['strikeThrough',p.s]].forEach(a=>{ if(q(a[0])!==a[1]) edxDo(a[0],null,false); });
+  if(p.face) edxDo('fontName',p.face,true); if(p.size) edxDo('fontSize',p.size,false); if(p.col) edxDo('foreColor',p.col,false); if(p.hl&&!/transparent|rgba\(0, 0, 0, 0\)/.test(p.hl)) edxDo('hiliteColor',p.hl,true); }
+document.addEventListener('mouseup',e=>{ if(EDX.paint&&edxOf(e.target)) setTimeout(edxPaintApply,0); });
+
+ACT.edxTab=d=>{ EDX.tab=d.tab; EDX.ciut=false; edxApply(); edxPref(); };
+ACT.edxCiut=()=>{ EDX.ciut=!EDX.ciut; edxApply(); edxPref(); };
+ACT.edx=d=>{ const c=d.c;
+  if(c==='paste'){ const e=edxFocus(); if(navigator.clipboard&&navigator.clipboard.readText) navigator.clipboard.readText().then(t=>{ if(t) edxDo('insertText',t); }).catch(()=>toast('Izin papan klip ditolak. Tekan Ctrl+V di area tulisan.','err')); else toast('Tekan Ctrl+V di area tulisan.','err'); return; }
+  if(c==='paint') return edxPaint(); if(c==='table') return edxTable(); if(c==='link') return edxLink(); if(c==='find') return edxFind(); if(c==='rep') return edxRep(false); if(c==='repall') return edxRep(true);
+  if(c==='hr') return edxDo('insertHorizontalRule'); if(c==='selectAll'){ const e=edxFocus(); if(e){ const r=document.createRange(); r.selectNodeContents(e); const s=getSelection(); s.removeAllRanges(); s.addRange(r); EDX.sel=r.cloneRange(); edxState(); } return; }
+  edxDo(c,null,/^justify/.test(c)); };
+document.addEventListener('change',e=>{ const t=e.target, k=t&&t.dataset&&t.dataset.edxsel; if(!k) return; const v=t.value; EDX.miniBusy=false;
+  if(k==='font') edxDo('fontName',v==='0'?'inherit':EDX.fonts[+v][1],true); else if(k==='size') edxDo('fontSize',v,false); else if(k==='head') edxDo('formatBlock','<'+v+'>',false);
+  else if(k==='ls') edxLS(+v); else if(k==='width'){ EDX.lebar=v; edxApply(); edxPref(); } });
+
+/* ---------- palet warna (solid, kontras) ---------- */
+const edxPop=()=>{ let p=document.getElementById('edxPop'); if(!p){ p=document.createElement('div'); p.id='edxPop'; p.className='edx-pop'; p.hidden=true; document.body.appendChild(p); } return p; };
+ACT.edxPal=d=>{ const p=edxPop(), b=EDX.lastBtn, k=d.k, L=k==='c'?EDX.c:EDX.h, N=k==='c'?EDX.cn:EDX.hn;
+  if(!p.hidden&&p.dataset.k===k){ p.hidden=true; return; } p.dataset.k=k;
+  p.innerHTML=`<div class="edx-pt">${k==='c'?'Warna teks':'Warna sorotan'}</div><div class="edx-sw">${L.map((h,i)=>`<button type="button" class="edx-sq" data-act="edxPick" data-k="${k}" data-i="${i+1}" style="background:${h}" title="${N[i]}" aria-label="${N[i]}"></button>`).join('')}</div><button type="button" class="edx-b edx-wide" data-act="edxPick" data-k="${k}" data-i="0">${k==='c'?'Otomatis':'Tanpa warna'}</button>`;
+  p.hidden=false; const r=b?b.getBoundingClientRect():{left:40,bottom:120}; const w=p.offsetWidth; p.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px'; p.style.top=Math.min(r.bottom+6,innerHeight-p.offsetHeight-8)+'px'; };
+ACT.edxPick=d=>{ const i=+d.i, k=d.k; edxPop().hidden=true;
+  if(k==='c'){ edxDo('foreColor',i?EDX.c[i-1]:'#010101',false); document.querySelectorAll('#edxBarC').forEach(x=>x.style.setProperty('--c',i?EDX.c[i-1]:'')); }
+  else { edxDo('hiliteColor',i?EDX.h[i-1]:'transparent',true); document.querySelectorAll('#edxBarH').forEach(x=>x.style.setProperty('--c',i?EDX.h[i-1]:'')); } };
+document.addEventListener('mousedown',e=>{ const t=e.target; if(t.closest&&t.closest('.edx-b,.edx-sq,.edx-tab')){ EDX.lastBtn=t.closest('button'); e.preventDefault(); } else if(t.tagName==='SELECT'&&t.closest&&t.closest('.edx-mini')) EDX.miniBusy=true;
+  const p=document.getElementById('edxPop'); if(p&&!p.hidden&&!(t.closest&&(t.closest('#edxPop')||t.closest('[data-act="edxPal"]')))) p.hidden=true; },true);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const p=document.getElementById('edxPop'); if(p) p.hidden=true; const m=document.getElementById('edxMini'); if(m&&!EDX.miniBusy) m.hidden=true; } });
+
+/* ---------- mini toolbar ---------- */
+const edxMini=()=>{ let m=document.getElementById('edxMini'); if(!m){ m=document.createElement('div'); m.id='edxMini'; m.className='edx-mini'; m.hidden=true; m.setAttribute('role','toolbar'); m.setAttribute('aria-label','Mini toolbar');
+    m.innerHTML=`${edxFontSel()}${edxSizeSel()}${edxT('bold','<b>B</b>','Tebal')}${edxT('italic','<i>I</i>','Miring')}${edxT('underline','<u>U</u>','Garis bawah')}${edxColorBtns().replace(/id="edxBar[CH]"/g,'')}`; document.body.appendChild(m); } return m; };
+function edxMiniUpd(){ const m=edxMini(), s=getSelection(), e=s.rangeCount&&edxOf(s.anchorNode);
+  if(!e||s.isCollapsed||!e.isConnected){ if(!EDX.miniBusy) m.hidden=true; return; } const r=s.getRangeAt(0).getBoundingClientRect(); if(!r.width&&!r.height){ if(!EDX.miniBusy) m.hidden=true; return; }
+  const rib=document.querySelector('.edx'), rb=rib?rib.getBoundingClientRect().bottom:0; if((r.bottom<rb||r.top>innerHeight)&&!EDX.miniBusy){ m.hidden=true; return; }
+  m.hidden=false; const w=m.offsetWidth, h=m.offsetHeight; let top=r.top-h-10; if(top<Math.max(rb+6,8)) top=r.bottom+10; if(top+h>innerHeight-8) top=Math.max(8,innerHeight-h-8);
+  m.style.left=Math.max(8,Math.min(r.left+r.width/2-w/2,innerWidth-w-8))+'px'; m.style.top=top+'px'; }
+document.addEventListener('selectionchange',()=>{ const s=getSelection(), e=s.rangeCount&&edxOf(s.anchorNode); if(e){ EDX.ed=e.id; EDX.sel=s.getRangeAt(0).cloneRange(); edxState(); } cancelAnimationFrame(EDX.raf); EDX.raf=requestAnimationFrame(edxMiniUpd); });
+window.addEventListener('scroll',()=>{ const m=document.getElementById('edxMini'); if(m&&!m.hidden) edxMiniUpd(); },{passive:true}); window.addEventListener('resize',edxMiniUpd);
+document.addEventListener('focusin',e=>{ if(edxOf(e.target)){ try{ document.execCommand('defaultParagraphSeparator',false,'p'); }catch(_){} } });
+document.addEventListener('focusout',e=>{ if(e.target&&e.target.closest&&e.target.closest('.edx-mini')) setTimeout(()=>{ EDX.miniBusy=false; edxMiniUpd(); },250); });
 
 /* ---------- 2. Izin Tidak Hadir per kegiatan ---------- */
 async function muatIzin(){
