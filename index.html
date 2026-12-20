@@ -863,6 +863,24 @@ html:root body .rr-ed .edx .edx-tab{padding:7px 10px}
 html:root body .rr-ed .rr-bar{flex-wrap:wrap;row-gap:6px}
 .rr-ed .rr-st{order:3;flex-basis:100%}
 }
+/* ===== v76 · Catatan Ruang PH (Tulis/Edit catatan): layar kerja penuh, bukan kartu/jendela mengambang =====
+   Hanya aktif saat modal berisi form[data-form=phroom]; modal lain (Bagikan catatan, dst.) tidak berubah. Tanpa mengubah data, simpan, atau Supabase. */
+html:root body #modal:not([hidden]):has(form[data-form="phroom"]){display:block;padding:0;background:var(--u-bg);backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden}
+html:root body #modal:not([hidden]):has(form[data-form="phroom"]) #mBox{--ph-mh:60px;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;box-sizing:border-box;background:var(--u-bg);color:var(--u-t1);backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;overflow-y:auto;overflow-x:clip;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html:root body #modal:not([hidden]):has(form[data-form="phroom"]) #mBox>.mh{position:sticky;top:0;z-index:30;margin:0;min-height:var(--ph-mh);box-sizing:border-box;padding:8px clamp(12px,3vw,28px);padding-top:max(8px,env(safe-area-inset-top));background:var(--u-s1);color:var(--u-t1);border-bottom:1px solid var(--u-ln2)}
+html:root body #modal:not([hidden]):has(form[data-form="phroom"]) #mBox>.mh h2{color:var(--u-t1);overflow-wrap:anywhere}
+html:root body #modal:not([hidden]):has(form[data-form="phroom"]) #mBox>form[data-form="phroom"]{width:100%;max-width:1480px;margin:0 auto;padding:clamp(12px,2.5vw,24px) clamp(10px,3vw,28px) 0;box-sizing:border-box;gap:14px}
+#mBox form[data-form="phroom"]>label{width:100%;max-width:880px;margin-inline:auto;box-sizing:border-box}
+#mBox form[data-form="phroom"] :is(input,textarea,select){max-width:100%;box-sizing:border-box}
+html:root body #mBox form[data-form="phroom"] .ed{width:100%;overflow:visible}
+html:root body #mBox form[data-form="phroom"] .ed>span.muted{display:block;width:100%;max-width:880px;margin:0 auto 6px}
+html:root body #mBox form[data-form="phroom"] .edx{top:var(--ph-mh,60px)}
+html:root body #mBox form[data-form="phroom"] .edx-desk{padding:clamp(10px,2vw,28px) clamp(4px,1.4vw,16px)}
+html:root body #mBox form[data-form="phroom"] .edx-desk .edx-sheet{background:var(--u-s1);color:var(--u-t1);border:1px solid var(--u-ln2);min-height:60vh;min-height:max(60dvh,420px);padding:clamp(18px,4vw,48px) clamp(16px,5vw,56px);overflow-wrap:anywhere;word-break:break-word}
+html:root body #mBox form[data-form="phroom"] .ph-act{position:sticky;bottom:0;z-index:24;display:flex;align-items:center;gap:12px;width:100%;max-width:880px;margin:6px auto 0;box-sizing:border-box;padding:10px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:var(--u-s1);color:var(--u-t1);border:1px solid var(--u-ln2);border-radius:14px 14px 0 0;box-shadow:0 -10px 24px -16px var(--u-sh)}
+html:root body #mBox form[data-form="phroom"] .ph-act .ph-st{flex:1 1 auto;min-width:0;margin:0;color:var(--u-t2);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+html:root body #mBox form[data-form="phroom"] .ph-act .btn{flex:none;width:auto;min-width:140px}
+@media(max-width:620px){html:root body #mBox form[data-form="phroom"] .ph-act{flex-wrap:wrap;row-gap:8px}html:root body #mBox form[data-form="phroom"] .ph-act .ph-st{order:2;flex-basis:100%}html:root body #mBox form[data-form="phroom"] .ph-act .btn{order:1;width:100%}}
 </style>
 </head>
 <body>
@@ -10972,8 +10990,8 @@ MODALS.phroom=d=>{ if(!isPH4(ME)) return {t:'Ruang PH',h:'<p class="muted">Khusu
   if(p) setTimeout(()=>phPush(p.id,p.judul,html),0);
   return {t:p?'Edit catatan':'Catatan baru',h:`<form data-form="phroom" data-id="${esc(id)}" class="stack"><label>Judul<input name="judul" id="phJudul" required maxlength="120" value="${esc(p?p.judul:'')}"></label>
     <div class="ed"><span class="muted" style="font-size:13px">Isi catatan</span>${window.edxRibbon({})}<div class="edx-desk" data-w="${window.EDX.lebar}"><div id="phBody" data-edx="1" class="ph-rich edx-sheet" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Isi catatan" data-ph="Tulis catatan di sini…">${html}</div></div></div>
-    <small class="ph-st" id="phLiveSt">Anggota yang diberi akses melihat tulisan ini secara langsung.</small>
-    <button class="btn btn-w wide" type="submit">Simpan</button></form>`}; };
+    <div class="ph-act"><small class="ph-st" id="phLiveSt">Anggota yang diberi akses melihat tulisan ini secara langsung.</small>
+    <button class="btn btn-w wide" type="submit">Simpan</button></div></form>`}; };
 FORM.phroom=(fd,f)=>sekali(f,async()=>{ if(!isPH4(ME)) return; const b=document.getElementById('phBody'), judul=T(fd.get('judul')), isi=b?phClean(b.innerHTML):'';
   if(!judul||!phPlain(isi)) return toast('Judul dan isi wajib diisi.','err');
   const p=DB.phRoom.find(x=>x.id===f.dataset.id);
@@ -10987,6 +11005,9 @@ FORM.phroom=(fd,f)=>sekali(f,async()=>{ if(!isPH4(ME)) return; const b=document.
 ACT.phrDel=d=>{ const p=DB.phRoom.find(x=>x.id===d.id); if(!p||!isPH4(ME)||(p.by!==ME.id&&ME.role!=='ketum')) return toast('Tidak berwenang.','err');
   askConfirm('Hapus catatan ini?',()=>{ DB.phRoom=DB.phRoom.filter(x=>x.id!==d.id); sb.rpc('ph_live_hapus',{p_id:d.id}).then(()=>muatPhAkses()); render(); }); };
 
+{ const fitPh=()=>{ const b=document.getElementById('mBox'),h=b&&b.querySelector(':scope>.mh'); if(h&&b.querySelector('form[data-form="phroom"]')) b.style.setProperty('--ph-mh',Math.round(h.getBoundingClientRect().height)+'px'); };
+  const _omPh=openModal; openModal=function(){ const r=_omPh.apply(this,arguments); requestAnimationFrame(fitPh); return r; };
+  addEventListener('resize',fitPh); }
 MODALS.phShare=d=>{ const p=DB.phRoom.find(x=>x.id===d.id); if(!p||!isPH4(ME)||(p.by!==ME.id&&ME.role!=='ketum')) return {t:'Bagikan catatan',h:'<p class="muted">Tidak berwenang.</p>'};
   const cur=new Set(PHX.akses.filter(a=>a.c===p.id).map(a=>a.u)), mem=DB.users.filter(x=>x.status==='aktif'&&!isPH4(x)).sort((a,b)=>String(a.nama).localeCompare(String(b.nama),'id'));
   return {t:'Bagikan catatan',h:`<form data-form="phShare" data-id="${esc(p.id)}" class="stack"><p class="muted" style="margin:0">Anggota yang dipilih dapat melihat catatan "${esc(p.judul)}" secara langsung (hanya baca). Hapus centang untuk mencabut akses.</p>
