@@ -829,6 +829,40 @@ html:root body .edx-desk .edx-sheet :where(p,div,li,ul,ol,h2,h3,h4,blockquote,td
 :is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .edx-t{border-collapse:collapse;width:100%;margin:0 0 1em}:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .edx-t td,:is(.rr-body,.rr-art,.ph-rich,.edx-sheet) .edx-t th{border:1px solid rgba(128,128,128,.65);padding:6px 10px;min-width:40px;vertical-align:top}
 :is(.rr-body,.rr-art,.ph-rich,.edx-sheet) hr{border:0;border-top:1px solid rgba(128,128,128,.65);margin:1em 0}
 @media(max-width:760px){.edx{top:70px}.edx-panel{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}.edx-g{flex:none}.edx-tabs{overflow-x:auto;flex-wrap:nowrap}html:root body .edx-desk .edx-sheet{padding:22px 16px}.edx-desk{padding:12px 6px}}
+/* ===== v75 · Tulis karya Ruang Riuh: ruang kerja penuh, editor tepat di tengah, satu scrollbar =====
+   Menggantikan blok v74 (tidak ada aturan ganda). Dua penyebab yang diperbaiki:
+   (1) editor condong ke kiri: 'html[data-theme] body .content>section.card{margin:0}' lebih spesifik daripada margin:auto milik v74;
+   (2) toolbar dan tombol simpan tidak menempel di ponsel: html dan body sama-sama overflow-x:hidden sehingga body menjadi kontainer scroll
+       dan position:sticky tidak lagi mengikuti layar. Semua aturan hanya aktif bila halaman memuat .rr-ed (Tulis/Edit karya). */
+:root{--rr-top:88px}
+html:has(.rr-ed),html:has(.rr-ed) body{overflow-x:clip;overflow-y:visible}
+html:root body .content>section.card.rr-ed{width:100%;max-width:1480px;margin-inline:auto;box-sizing:border-box;overflow:visible}
+html:root body .content>.ph:has(+.rr-ed){width:100%;max-width:1480px;margin-inline:auto;box-sizing:border-box}
+#rrCovP[hidden],#rrPrev[hidden]{display:none!important}
+.rr-ed>h1,.rr-ed>.sub,.rr-ed>.alert,.rr-ed #rrEdit>:not(.ed),.rr-ed #rrPrev,.rr-ed .rr-bar{width:100%;max-width:880px;margin-inline:auto;box-sizing:border-box}
+.rr-ed h1,.rr-ed label,.rr-ed small,.rr-ed .alert{overflow-wrap:anywhere}
+.rr-ed input,.rr-ed textarea,.rr-ed select{max-width:100%;box-sizing:border-box}
+.rr-ed .edx-wc{display:none}
+.rr-ed .rr-judul{display:block;width:100%;resize:none;overflow:hidden;line-height:1.35;min-height:0;font-family:inherit}
+.rr-ed label:has(>input[type=checkbox]){flex-direction:row;text-align:left}
+html:root body .rr-ed .edx{top:var(--rr-top)}
+html:root body .rr-ed .edx-desk{padding:clamp(10px,2vw,28px) clamp(4px,1.4vw,16px)}
+html:root body .rr-ed .edx-desk .edx-sheet{min-height:64vh;min-height:max(64dvh,460px);padding:clamp(18px,4vw,48px) clamp(16px,5vw,56px);overflow-wrap:anywhere;word-break:break-word}
+html:root body .rr-ed .rr-bar{position:sticky;bottom:0;z-index:24;flex-wrap:nowrap;background:var(--u-s1);color:var(--u-t1);border:1px solid var(--u-ln2);border-radius:14px;padding:10px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom));margin-top:6px;box-shadow:0 -10px 24px -16px var(--u-sh)}
+.rr-ed .rr-st{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;font-size:13px;line-height:1.4;text-align:center;color:var(--u-t2)}
+.rr-ed .rr-st>*{overflow-wrap:anywhere}
+.rr-ed #rrStat[data-s=dirty],.rr-ed #rrStat[data-s=busy]{color:var(--u-t1);font-weight:600}
+@media(max-width:860px){html:root body .content>section.card.rr-ed,html:root body .content>.ph:has(+.rr-ed){max-width:100%}}
+html:root:has(.rr-ed) body .totop{display:none!important}
+@media(max-width:600px){html:root body .rr-ed .grid.c2{grid-template-columns:1fr}}
+@media(max-width:760px){
+html:root body .content>section.card.rr-ed{padding:12px}
+html:root body .rr-ed .edx-tabs{flex-wrap:wrap;overflow:visible}
+html:root body .rr-ed .edx-sp{display:none}
+html:root body .rr-ed .edx .edx-tab{padding:7px 10px}
+html:root body .rr-ed .rr-bar{flex-wrap:wrap;row-gap:6px}
+.rr-ed .rr-st{order:3;flex-basis:100%}
+}
 </style>
 </head>
 <body>
@@ -4202,7 +4236,7 @@ VIEWS.berita=function(p){
 .rr-join h2{margin:0 0 10px;font-size:clamp(22px,3.4vw,30px)}.rr-join p{line-height:1.7;margin:0 0 12px;max-width:68ch}
 .rr-join ul{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .rr-join li{padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.14);line-height:1.4}.rr-join li small{display:block;opacity:.85}
-.rr-ed{max-width:900px;margin:0 auto}.rr-ed .ed-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
+.rr-ed .ed-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
 .rr-ed .sep{width:1px;height:24px;background:rgba(255,255,255,.3);margin:0 2px}
 .rr-body{min-height:300px;padding:16px 18px;border-radius:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);font-size:17px;line-height:1.8;outline:none;overflow-wrap:anywhere}
 .rr-body:focus{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.3)}
@@ -4383,9 +4417,9 @@ function formTulis(){
   <section class="glass card rr-ed"><h1>${b?'Edit karya':'Tulis karya'}</h1>${pre?`<div class="alert">Disiapkan dari kiriman ${esc(pre.kode)}. Hanya bagian isi karya yang diambil dari dokumen kiriman; nama pengirim di dokumen hanya untuk administrasi dan tidak ikut diterbitkan. Mohon periksa dan sunting sebelum menerbitkan.</div>`:''}<p class="sub">Tanggal dan jam terbit dicatat otomatis. Gunakan Pratinjau sebelum menerbitkan.</p>
   <form data-form="berita" class="stack" style="margin-top:16px" id="rrForm">
    <div id="rrEdit" class="stack">
-   <label>Judul<input class="inp-xl" name="judul" required maxlength="160" value="${v('judul')}" placeholder="Tulis judul yang jelas dan menarik"></label>
+   <label>Judul<textarea class="inp-xl rr-judul" name="judul" rows="1" required maxlength="160" placeholder="Tulis judul yang jelas dan menarik">${v('judul')}</textarea></label>
    <div class="grid c2"><label>Kategori<select name="kat" id="rrKat">${CATS.map(c=>`<option value="${c.id}" ${kk===c.id?'selected':''}>${esc(c.n)}</option>`).join('')}</select></label>
-   <label>Nama penulis<input name="penulis" required maxlength="80" value="${S?v('penulis'):esc(ME.nama)}"></label></div>
+   <label>Nama penulis<textarea class="rr-judul" name="penulis" rows="1" required maxlength="80">${S?v('penulis'):esc(ME.nama)}</textarea></label></div>
    <label>Ringkasan singkat<textarea name="ringkasan" rows="2" required maxlength="220" placeholder="Satu atau dua kalimat yang tampil di kartu artikel">${v('ringkasan')}</textarea></label>
    <label><span id="rrCovL">${kk==='galeri-riuh'?'Karya visual utama':'Foto sampul / thumbnail'}</span> (JPG, PNG, WebP, GIF · maks. 15 MB)<input type="file" name="gambar" id="rrCov" accept="image/*"></label>
    <img class="rr-cov" id="rrCovP" alt="Pratinjau foto sampul" ${S&&safe(S.gambar)?`src="${safe(S.gambar)}"`:'hidden'}>
@@ -4394,12 +4428,11 @@ function formTulis(){
    <label>Asal / instansi penulis atau kreator (opsional)<input name="asal" maxlength="100" value="${v('asal')}" placeholder="Mis. IMM FPH, UMY, komunitas, umum"></label>
    <div class="ed rr-ed-wrap">${window.edxRibbon({img:true,prev:true})}
     <div class="edx-desk" data-w="${window.EDX.lebar}"><div id="rrBody" data-edx="1" class="rr-body edx-sheet" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Isi artikel" data-ph="Tulis isi artikel di sini. Untuk Galeri Riuh, ceritakan konsep atau pesan karyamu.">${S?bodyHtml(S):''}</div></div></div>
-   <small id="rrCount">0 kata</small>
    <div class="grid c2"><label>Lokasi kejadian (opsional)<input name="lokasi" maxlength="120" value="${v('lokasi')}"></label><label>Sumber / narasumber (opsional)<input name="sumber" maxlength="200" value="${v('sumber')}"></label></div>
    <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="unggulan" ${S&&S.unggulan?'checked':''}> Jadikan artikel unggulan</label>
    </div>
    <div id="rrPrev" class="glass card" hidden></div>
-   <div class="row"><a class="btn btn-g" href="#/berita">Batal</a><button class="btn btn-w" type="submit">${b?'Simpan perubahan':'Terbitkan'}</button></div>
+   <div class="row rr-bar"><a class="btn btn-g" href="#/berita">Batal</a><div class="rr-st"><span id="rrCount">0 kata</span><span id="rrStat" role="status" data-s="ok">${b?'Belum ada perubahan':'Belum diterbitkan'}</span></div><button class="btn btn-w" type="submit">${b?'Simpan perubahan':'Terbitkan'}</button></div>
   </form></section>`;
 }
 
@@ -4465,6 +4498,30 @@ FORM.berita=async(fd,f)=>{
   if(window.__rrPre&&window.__rrPre.subId&&window.__rrDone) window.__rrDone(window.__rrPre.subId,n.id); window.__rrPre=null;
   notify('all',`Ruang Riuh: ${judul}`); secLog('riuh_baru',n.id); location.hash='#/berita/'+n.id; toast('Diterbitkan di Ruang Riuh.');
 };
+
+/* v75 · Tulis Karya: satu kali kirim (tidak ada karya ganda saat klik dua kali atau unggah gambar lambat), status simpan, dan
+   jarak toolbar mengikuti tinggi topbar. Tidak menyentuh data, Supabase, atau hak akses: penyimpanan tetap lewat FORM.berita
+   dan sinkronBerita (berita_save per id). */
+{ let kirim=false; const _fb=FORM.berita;
+  const stat=(k,t)=>{ const e=$('#rrStat'); if(e){ e.dataset.s=k; e.textContent=t; } };
+  FORM.berita=async function(fd,f){
+    if(kirim) return; kirim=true; f=f||$('#rrForm');
+    const btn=f&&f.querySelector('button[type=submit]'); if(btn){ btn.disabled=true; btn.setAttribute('aria-busy','true'); }
+    stat('busy','Menyimpan…');
+    try{ return await _fb.call(this,fd,f); }
+    finally{ setTimeout(()=>{ kirim=false; if(btn&&btn.isConnected){ btn.disabled=false; btn.removeAttribute('aria-busy'); stat('dirty','Ada perubahan yang belum disimpan'); } },700); }
+  };
+  const kotor=e=>{ if(e.target&&e.target.closest&&e.target.closest('#rrForm')&&!kirim) stat('dirty','Ada perubahan yang belum disimpan'); };
+  document.addEventListener('input',kotor); document.addEventListener('change',kotor);
+  const fit=()=>{ const t=document.querySelector('.topbar'); if(!t||!document.querySelector('.rr-ed')) return; document.documentElement.style.setProperty('--rr-top',Math.round((parseFloat(getComputedStyle(t).top)||0)+t.offsetHeight+8)+'px'); };
+  const tinggi=el=>{ if(!el) return; el.style.height='auto'; el.style.height=el.scrollHeight+'px'; };
+  const semua=()=>document.querySelectorAll('.rr-judul').forEach(tinggi);
+  const susun=()=>{ fit(); semua(); };
+  { const _r=render; render=function(){ const x=_r.apply(this,arguments); try{ if($('#rrForm')){ susun(); upd(); requestAnimationFrame(susun); setTimeout(susun,300); } }catch(e){} return x; }; }
+  addEventListener('resize',susun); addEventListener('orientationchange',susun);
+  document.addEventListener('input',e=>{ if(e.target&&e.target.classList&&e.target.classList.contains('rr-judul')) tinggi(e.target); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target&&e.target.classList&&e.target.classList.contains('rr-judul')) e.preventDefault(); });
+}
 
 /* ---- penghapusan: cek role di sisi aksi, bukan sekadar menyembunyikan tombol ---- */
 { const _d=ACT.del; ACT.del=function(d){ if(d&&d.k==='berita'&&!guard('hapus')) return toast('Anda tidak punya akses menghapus.','err'); return _d.apply(this,arguments); }; }
