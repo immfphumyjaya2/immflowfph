@@ -11816,6 +11816,16 @@ html[data-glass=on][data-theme=dark] body :is(.topbar,.sidebar).glass.glass{back
 @media(prefers-reduced-transparency:reduce){html[data-glass=on][data-theme] body .glass:not(.topbar,.sidebar,.hello){background-color:var(--g-sheet)}html[data-glass=on][data-theme] body .glass{backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(prefers-reduced-motion:reduce){html[data-glass=on] body *{transition:none!important;animation:none!important;scale:none!important}}
 </style>
+<style id="rapi-salat-kader-css">
+/* Jadwal salat halaman masuk/daftar: angka mengikuti lebar kolom */
+html body .salat:not(.sl-dash,.sl-in) .salat-grid{container-type:inline-size;align-items:stretch}
+html body .salat:not(.sl-dash,.sl-in) .salat-grid .salat-t{box-sizing:border-box;margin:0;padding-inline:2px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+html body .salat:not(.sl-dash,.sl-in) .salat-grid .salat-t :is(small,b){white-space:nowrap;line-height:1.3}
+html body .salat:not(.sl-dash,.sl-in) .salat-grid .salat-t b{font-size:clamp(11px,5.2cqw,18px);font-variant-numeric:tabular-nums}
+html body .salat:not(.sl-dash,.sl-in) .salat-grid .salat-t small{font-size:clamp(10px,4.4cqw,13px)}
+/* Kaderisasi: bagian atas semua kolom sejajar saat berdampingan */
+@media(min-width:900px){html body .kanban>.col.col{margin-top:0;align-self:start}}
+</style>
 <script id="tahap36-kb">
 /* Tahap 36 · ikuti area layar yang benar-benar terlihat saat keyboard HP terbuka (iOS tidak mengecilkan layar, hanya visualViewport). */
 (()=>{
