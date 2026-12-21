@@ -867,7 +867,7 @@ html:root body .rr-ed .rr-bar{flex-wrap:wrap;row-gap:6px}
    Hanya aktif saat modal berisi form[data-form=phroom]; modal lain (Bagikan catatan, dst.) tidak berubah. Tanpa mengubah data, simpan, atau Supabase. */
 html:root body #modal:not([hidden]):has(form[data-form="phroom"]){display:block;padding:0;background:var(--u-bg);backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden}
 html:root body #modal:not([hidden]):has(form[data-form="phroom"]) #mBox{--ph-mh:60px;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;box-sizing:border-box;background:var(--u-bg);color:var(--u-t1);backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;overflow-y:auto;overflow-x:clip;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-html:root body #modal:not([hidden]):has(form[data-form="phroom"]) #mBox>.mh{position:sticky;top:0;z-index:30;margin:0;min-height:var(--ph-mh);box-sizing:border-box;padding:8px clamp(12px,3vw,28px);padding-top:max(8px,env(safe-area-inset-top));background:var(--u-s1);color:var(--u-t1);border-bottom:1px solid var(--u-ln2)}
+html:root body #modal:not([hidden]):has(form[data-form="phroom"]) #mBox>.mh{position:sticky;top:0;z-index:30;margin:0;min-height:0;box-sizing:border-box;padding:8px clamp(12px,3vw,28px);padding-top:max(8px,env(safe-area-inset-top));background:var(--u-s1);color:var(--u-t1);border-bottom:1px solid var(--u-ln2)}
 html:root body #modal:not([hidden]):has(form[data-form="phroom"]) #mBox>.mh h2{color:var(--u-t1);overflow-wrap:anywhere}
 html:root body #modal:not([hidden]):has(form[data-form="phroom"]) #mBox>form[data-form="phroom"]{width:100%;max-width:1480px;margin:0 auto;padding:clamp(12px,2.5vw,24px) clamp(10px,3vw,28px) 0;box-sizing:border-box;gap:14px}
 #mBox form[data-form="phroom"]>label{width:100%;max-width:880px;margin-inline:auto;box-sizing:border-box}
@@ -877,10 +877,6 @@ html:root body #mBox form[data-form="phroom"] .ed>span.muted{display:block;width
 html:root body #mBox form[data-form="phroom"] .edx{top:var(--ph-mh,60px)}
 html:root body #mBox form[data-form="phroom"] .edx-desk{padding:clamp(10px,2vw,28px) clamp(4px,1.4vw,16px)}
 html:root body #mBox form[data-form="phroom"] .edx-desk .edx-sheet{background:var(--u-s1);color:var(--u-t1);border:1px solid var(--u-ln2);min-height:60vh;min-height:max(60dvh,420px);padding:clamp(18px,4vw,48px) clamp(16px,5vw,56px);overflow-wrap:anywhere;word-break:break-word}
-html:root body #mBox form[data-form="phroom"] .ph-act{position:sticky;bottom:0;z-index:24;display:flex;align-items:center;gap:12px;width:100%;max-width:880px;margin:6px auto 0;box-sizing:border-box;padding:10px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:var(--u-s1);color:var(--u-t1);border:1px solid var(--u-ln2);border-radius:14px 14px 0 0;box-shadow:0 -10px 24px -16px var(--u-sh)}
-html:root body #mBox form[data-form="phroom"] .ph-act .ph-st{flex:1 1 auto;min-width:0;margin:0;color:var(--u-t2);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
-html:root body #mBox form[data-form="phroom"] .ph-act .btn{flex:none;width:auto;min-width:140px}
-@media(max-width:620px){html:root body #mBox form[data-form="phroom"] .ph-act{flex-wrap:wrap;row-gap:8px}html:root body #mBox form[data-form="phroom"] .ph-act .ph-st{order:2;flex-basis:100%}html:root body #mBox form[data-form="phroom"] .ph-act .btn{order:1;width:100%}}
 </style>
 </head>
 <body>
@@ -10616,7 +10612,7 @@ FORM.login=async fd=>{ const r=await sb.auth.signInWithPassword({email:T(fd.get(
 let sibuk=false;
 async function sekali(f,kerja){
   if(sibuk) return; sibuk=true;
-  const b=f&&f.querySelector('button[type=submit]'); if(b){ b.disabled=true; b.classList.add('loading'); }
+  const b=f&&(f.querySelector('button[type=submit]')||(f.id?document.querySelector('button[type=submit][form="'+f.id+'"]'):null)); if(b){ b.disabled=true; b.classList.add('loading'); }
   try{ return await kerja(); }
   catch(e){ err(pesan(e)); }
   finally{ sibuk=false; if(b){ b.disabled=false; b.classList.remove('loading'); } }
@@ -10943,7 +10939,7 @@ setInterval(async()=>{ if(!ME||ME.status!=='aktif'||document.hidden||arsip()||!m
    sembunyikan dari daftar. Semua lewat Supabase (ph_*, chat_*).
    Migrasi: imm_v72_ph_live_presence_chat
    =================================================================== */
-const PHX={akses:[],shared:[],sg:'',sel:null,draft:null,has:false};
+const PHX={akses:[],shared:[],sg:'',sel:null,draft:null,has:false}, PH_MAX=8000; /* sama dengan batas isi catatan di fungsi kol_save (Supabase) */
 const phNAkses=id=>PHX.akses.filter(a=>a.c===id).length; window.phNAkses=phNAkses;
 const PHT=new Set('P DIV H1 H2 H3 H4 B STRONG I EM U S STRIKE UL OL LI BR BLOCKQUOTE SPAN FONT A TABLE THEAD TBODY TR TD TH HR SUB SUP INS DEL IMG'.split(' '));
 const PHK=/^(ind-[lrf]-[1-8]|sb-[0-4]|sa-[0-4]|ls-[1-6]|edx-sub|edx-pb|edx-tbx|edx-cap|edx-toc|edx-bib|edx-idx|edx-fnl|edx-cfg|edx-tl[1-3]|eq|eq-f|eq-n|eq-d|eq-o|fn|cm|xr|ix|cit|tci|tcd)$/;
@@ -10968,7 +10964,7 @@ const phBody=t=>{ t=String(t||''); return /^\s*<(p|div|h[1-4]|ul|ol|blockquote|b
 window.phBody=phBody;
 const phPlain=h=>{ const d=document.createElement('div'); d.innerHTML=phClean(h); return T(d.textContent); };
 const phPush=(id,judul,isi)=>sb.rpc('ph_live_push',{p_id:id,p_judul:T(judul).slice(0,120),p_isi:isi});
-const phSt=m=>{ const e=document.getElementById('phLiveSt'); if(e) e.textContent=m; };
+const phSt=m=>{ const e=document.getElementById('phLiveSt'); if(e){ e.textContent=m; e.dataset.s=/gagal|terlalu/i.test(m)?'err':/tersiar|tersimpan/i.test(m)?'ok':'idle'; } };
 
 const phBtn=(f,l,t)=>`<button type="button" class="btn btn-g sm" data-act="phFmt" data-f="${f}" title="${t}" aria-label="${t}">${l}</button>`;
 const phBar=()=>`<div class="ed-bar ph-bar" role="toolbar" aria-label="Format teks">
@@ -10998,10 +10994,11 @@ MODALS.phroom=d=>{ if(!isPH4(ME)) return {t:'Ruang PH',h:'<p class="muted">Khusu
   if(p) setTimeout(()=>phPush(p.id,p.judul,html),0);
   return {t:p?'Edit catatan':'Catatan baru',h:`<form data-form="phroom" data-id="${esc(id)}" class="stack"><label>Judul<input name="judul" id="phJudul" required maxlength="120" value="${esc(p?p.judul:'')}"></label>
     <div class="ed"><span class="muted" style="font-size:13px">Isi catatan</span>${window.edxRibbonPH()}<div class="edx-desk" data-w="${window.EDX.lebar}"><div id="phBody" data-edx="1" class="ph-rich edx-sheet" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Isi catatan" data-ph="Tulis catatan di sini…">${html}</div></div></div>
-    <div class="ph-act"><small class="ph-st" id="phLiveSt">Anggota yang diberi akses melihat tulisan ini secara langsung.</small>
+    <div class="ph-act"><small class="ph-st" id="phLiveSt" role="status" data-s="idle">Anggota yang diberi akses melihat tulisan ini secara langsung.</small>
     <button class="btn btn-w wide" type="submit">Simpan</button></div></form>`}; };
 FORM.phroom=(fd,f)=>sekali(f,async()=>{ if(!isPH4(ME)) return; const b=document.getElementById('phBody'), judul=T(fd.get('judul')), isi=b?phClean(b.innerHTML):'';
   if(!judul||!phPlain(isi)) return toast('Judul dan isi wajib diisi.','err');
+  if(isi.length>PH_MAX) return toast('Catatan terlalu panjang untuk disimpan ('+isi.length.toLocaleString('id-ID')+' dari maks. '+PH_MAX.toLocaleString('id-ID')+' karakter, termasuk format). Persingkat isinya.','err');
   const p=DB.phRoom.find(x=>x.id===f.dataset.id);
   if(p){ if(p.by!==ME.id&&ME.role!=='ketum') return toast('Anda tidak berwenang mengubah catatan ini.','err'); Object.assign(p,{judul,isi,upd:now()}); }
   else { DB.phRoom.unshift({id:f.dataset.id,judul,isi,by:ME.id,ts:now()}); DB.users.filter(x=>isPH4(x)&&x.id!==ME.id).forEach(x=>notify('user:'+x.id,'Ruang Pimpinan Harian: catatan baru "'+judul+'"')); }
@@ -11485,7 +11482,7 @@ document.addEventListener('beforeinput',ev=>{ const e=E(); if(!PX.track||tcBusy|
   const m=/^delete(Content|Word)?(Backward|Forward)$/.exec(t); if(m){ if(r.collapsed) s.modify('extend',m[2]==='Backward'?'backward':'forward',m[1]==='Word'?'word':'character'); r=s.getRangeAt(0); const a=r.startContainer.parentElement; if(a&&a.closest('ins.tci')&&r.startContainer===r.endContainer) return; if(a&&a.closest('del.tcd')) { ev.preventDefault(); return; } if(del(r)){ ev.preventDefault(); fire(); } } });
 document.addEventListener('click',ev=>{ const x=ev.target.closest&&ev.target.closest('#phBody [data-xr]'); if(!x||!(PX.read||ev.ctrlKey||ev.metaKey)) return; const el=document.getElementById(x.dataset.xr); if(el) el.scrollIntoView({block:'center',behavior:'smooth'}); });
 /* Autosimpan ke jalur yang sama dengan tombol Simpan (DB.phRoom -> kol_save ke Supabase) */
-let atT=null; function phAuto(){ const f=document.querySelector('form[data-form="phroom"]'), b=E(); if(!f||!b||!PHX.draft||!isPH4(ME)) return; const judul=T(f.elements.judul.value), isi=phClean(b.innerHTML); if(!judul||!phPlain(isi)) return; let p=DB.phRoom.find(x=>x.id===f.dataset.id);
+let atT=null; function phAuto(){ const f=document.querySelector('form[data-form="phroom"]'), b=E(); if(!f||!b||!PHX.draft||!isPH4(ME)) return; const judul=T(f.elements.judul.value), isi=phClean(b.innerHTML); if(!judul||!phPlain(isi)) return; if(isi.length>PH_MAX){ phSt('Terlalu panjang untuk disimpan (maks. '+PH_MAX.toLocaleString('id-ID')+' karakter)'); return; } let p=DB.phRoom.find(x=>x.id===f.dataset.id);
   if(p){ if(p.by!==ME.id&&ME.role!=='ketum') return; if(p.judul===judul&&p.isi===isi) return; Object.assign(p,{judul,isi,upd:now()}); } else { DB.phRoom.unshift({id:f.dataset.id,judul,isi,by:ME.id,ts:now()}); DB.users.filter(x=>isPH4(x)&&x.id!==ME.id).forEach(x=>notify('user:'+x.id,'Ruang Pimpinan Harian: catatan baru "'+judul+'"')); }
   PHX.draft.saved=true; PHX.draft.isNew=false; phSt('Tersimpan otomatis '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})); }
 document.addEventListener('input',ev=>{ if(ev.target&&(ev.target.id==='phBody'||ev.target.id==='phJudul')){ clearTimeout(atT); atT=setTimeout(phAuto,4000); if(ev.target.id==='phBody'){ clearTimeout(PX.hT); PX.hT=setTimeout(()=>{ if(E()) applyCfg(); },600); } } });
@@ -11501,8 +11498,53 @@ document.addEventListener('input',ev=>{ if(ev.target&&(ev.target.id==='phBody'||
 .phx-rl{position:relative;height:22px;margin:0 auto 4px;background:var(--u-s1) repeating-linear-gradient(90deg,var(--u-t3) 0 1px,transparent 1px 1cm);border:1px solid var(--u-ln2);border-radius:4px}.phx-m{position:absolute;top:0;width:10px;height:100%;background:var(--u-ac);opacity:.85;cursor:ew-resize;border-radius:3px;touch-action:none}.phx-m[data-s=l]{margin-left:-5px}.phx-m[data-s=r]{margin-right:-5px}
 .phx-b .ico{width:18px;height:18px}.phx-l{font-size:11px;color:var(--u-t2)}.edx-ph .phx-s{max-width:118px}.edx-ph .edx-b{flex-shrink:0}.edx-ph .edx-gr{max-width:100%}.edx.ciut .edx-panel{display:none}
 .phx-p{position:fixed;right:12px;bottom:12px;width:min(380px,calc(100vw - 24px));max-height:70vh;overflow:auto;z-index:2000;background:var(--u-s1);color:var(--u-t1);border:1px solid var(--u-ln2);border-radius:12px;box-shadow:0 14px 34px -12px var(--u-sh);padding:10px;font-size:13px}.phx-p[hidden]{display:none}.phx-pt{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.phx-f{display:flex;flex-direction:column;gap:4px;margin-bottom:8px;color:var(--u-t1)}.phx-f textarea,.phx-f input.edx-in,.phx-f select{width:100%;box-sizing:border-box}.phx-f textarea{background:var(--u-bg);color:var(--u-t1);border:1px solid var(--u-ln2);border-radius:8px;padding:8px;font:inherit}.phx-pf{text-align:right}
-.phx-it{display:block;width:100%;text-align:left;background:transparent;color:var(--u-t1);border:1px solid var(--u-ln);border-radius:8px;padding:6px 8px;margin-bottom:6px;cursor:pointer;font:inherit}.phx-it:hover{background:var(--u-s2)}.phx-it.l2{margin-left:12px;width:calc(100% - 12px)}.phx-it.l3{margin-left:24px;width:calc(100% - 24px)}.phx-sy{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.phx-tb{width:100%;border-collapse:collapse}.phx-tb td{padding:4px 6px;border-bottom:1px solid var(--u-ln)}.phx-tb td+td{text-align:right;font-weight:600}.phx-cmi{border:1px solid var(--u-ln);border-radius:8px;padding:8px;margin-bottom:8px}.phx-cmi.done{opacity:.6}.phx-df{line-height:1.7;max-height:46vh;overflow:auto}`;
+.phx-it{display:block;width:100%;text-align:left;background:transparent;color:var(--u-t1);border:1px solid var(--u-ln);border-radius:8px;padding:6px 8px;margin-bottom:6px;cursor:pointer;font:inherit}.phx-it:hover{background:var(--u-s2)}.phx-it.l2{margin-left:12px;width:calc(100% - 12px)}.phx-it.l3{margin-left:24px;width:calc(100% - 24px)}.phx-sy{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.phx-tb{width:100%;border-collapse:collapse}.phx-tb td{padding:4px 6px;border-bottom:1px solid var(--u-ln)}.phx-tb td+td{text-align:right;font-weight:600}.phx-cmi{border:1px solid var(--u-ln);border-radius:8px;padding:8px;margin-bottom:8px}.phx-cmi.done{opacity:.6}.phx-df{line-height:1.7;max-height:46vh;overflow:auto}
+/* v77.3 · toolbar ringkas (kontrol 28px); lembar tumbuh mengikuti isi (tanpa scrollbar kedua); status siaran di kiri dan tombol Simpan di kanan pada bilah judul, kanvas tidak tertutup */
+html:root body #mBox .edx.edx-ph .edx-tabs{padding:2px 6px 0;gap:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+html:root body #mBox .edx.edx-ph .edx-tabs::-webkit-scrollbar{display:none}
+html:root body #mBox .edx.edx-ph .edx-tab{flex:none;min-height:30px;padding:0 12px;font-size:12px}
+html:root body #mBox .edx.edx-ph .edx-panel{flex-wrap:nowrap;overflow-x:auto;padding:4px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+html:root body #mBox .edx.edx-ph .edx-g{flex:none;padding:0 8px;justify-content:center}
+html:root body #mBox .edx.edx-ph .edx-gl,html:root body #mBox .edx.edx-ph .phx-l{display:none}
+html:root body #mBox .edx.edx-ph .edx-r{flex-wrap:nowrap}
+html:root body #mBox .edx.edx-ph .edx-b{min-height:28px;min-width:28px;padding:2px 6px;flex-direction:row}
+html:root body #mBox .edx.edx-ph .phx-b .ico{width:16px;height:16px}
+html:root body #mBox .edx.edx-ph :is(select.edx-sel,input.edx-in,input[type=number]){min-height:28px;height:28px;padding:2px 6px;font-size:12px;line-height:1.2;width:auto}
+html:root body #mBox .edx.edx-ph select.phx-s{max-width:118px}
+html:root body #mBox .edx.edx-ph select.edx-s-font{width:104px}
+html:root body #mBox .edx.edx-ph select.edx-s-size{width:62px}
+html:root body #mBox .edx.edx-ph input.edx-in{width:96px;min-width:84px}
+html:root body #mBox .edx.edx-ph input[type=number]{width:50px}
+html:root body #modal:not([hidden]):has(form[data-form="phroom"]) #mBox>.mh{justify-content:flex-start;gap:12px;padding:6px clamp(10px,2.4vw,24px);padding-top:max(6px,env(safe-area-inset-top))}
+html:root body #mBox>.mh h2{margin:0;flex:none;font-size:18px;line-height:1.2;white-space:nowrap}
+html:root body #mBox>.mh>.ph-act{display:contents}
+html:root body #mBox>.mh .ph-st{flex:1 1 auto;min-width:0;margin:0;font-size:12px;line-height:1.3;color:var(--u-t2);opacity:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:root body #mBox>.mh .ph-st:before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--u-t3);vertical-align:middle}
+html:root body #mBox>.mh .ph-st[data-s=ok]:before{background:var(--u-ok)}
+html:root body #mBox>.mh .ph-st[data-s=err]:before{background:var(--u-ac)}
+html:root body #mBox>.mh .ph-act .btn{flex:none;width:auto;min-width:0;min-height:36px;height:36px;padding:0 20px;border-radius:10px;font-size:14px;white-space:nowrap}
+html:root body #mBox form[data-form="phroom"]{padding-top:8px;padding-bottom:16px;gap:8px}
+html:root body #mBox form[data-form="phroom"]>label{max-width:none;flex-direction:row;align-items:center;gap:12px}
+html:root body #mBox form[data-form="phroom"]>label input{flex:1 1 auto;min-width:0;min-height:40px;height:40px}
+html:root body #mBox form[data-form="phroom"] .ed>span.muted{display:none}
+html:root body #mBox form[data-form="phroom"] .edx-desk{padding:8px 2px;margin-top:8px}
+html:root body #mBox form[data-form="phroom"] #phBody{max-height:none;overflow:visible;min-height:max(calc(100dvh - 280px),420px)}
+@media(max-width:620px){
+html:root body #modal:not([hidden]):has(form[data-form="phroom"]) #mBox>.mh{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"t b x" "s s s";align-items:center;column-gap:8px;row-gap:2px;padding-bottom:6px}
+html:root body #mBox>.mh h2{grid-area:t;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:17px}
+html:root body #mBox>.mh .ph-act .btn{grid-area:b;padding:0 16px}
+html:root body #mBox>.mh>.icon-btn{grid-area:x}
+html:root body #mBox>.mh .ph-st{grid-area:s;font-size:11px}
+}
+@media(max-height:560px){
+html:root body #mBox .edx.edx-ph .edx-r2{flex-direction:row;align-items:center;gap:4px}
+}`;
   document.head.appendChild(css); }
+/* v77.3 · status siaran + tombol Simpan dipindah ke bilah judul modal (kiri/kanan atas). Tombol tetap milik form lewat atribut form, jadi simpan ke Supabase tidak berubah */
+{ const dock=()=>{ const b=document.getElementById('mBox'), f=b&&b.querySelector('form[data-form="phroom"]'), h=b&&b.querySelector(':scope>.mh'), a=f&&f.querySelector('.ph-act'); if(!a||!h) return;
+    if(!f.id) f.id='phForm'; const t=a.querySelector('button[type=submit]'); if(t) t.setAttribute('form',f.id);
+    h.insertBefore(a,h.querySelector('[data-act=close]')); };
+  const _od=openModal; openModal=function(){ const r=_od.apply(this,arguments); try{ dock(); }catch(e){} return r; }; }
 })();
 
 
