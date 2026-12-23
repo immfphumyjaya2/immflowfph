@@ -725,6 +725,26 @@ html[data-theme] body .v70-pb.on.tdk{background:var(--u-acs,#fde8ee);border-colo
 html[data-theme] body .v70-pb.on.izn{background:var(--u-s2,rgba(30,41,59,.06));border-color:var(--u-t2,rgba(30,41,59,.55));color:var(--u-t1,inherit)}
 .v70-tbl td:last-child,.v70-tbl th:last-child{width:1%;white-space:nowrap}
 @media(max-width:600px){.v70-pb{min-height:44px;padding:8px 12px}.v70-seg{gap:4px}}
+/* Presensi manual layar penuh */
+html:root body #modal:not([hidden]):has(.v70-full){display:block;padding:0;background:var(--u-bg);backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden}
+html:root body #modal:not([hidden]):has(.v70-full) #mBox{width:100%;max-width:none;height:100%;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;overflow:auto;box-sizing:border-box;background:var(--u-bg);color:var(--u-t1)}
+html:root body #modal #mBox:has(.v70-full)>.mh{position:sticky;top:0;z-index:5;margin:0;padding:10px clamp(12px,3vw,28px);padding-top:max(10px,env(safe-area-inset-top));background:var(--u-s1);border-bottom:1px solid var(--u-ln2)}
+html:root body #modal #mBox:has(.v70-full)>.mh :is(h2,.icon-btn){color:var(--u-t1)}
+.v70-full{max-width:1200px;margin:0 auto;padding:16px clamp(12px,3vw,28px) 0;display:flex;flex-direction:column;gap:12px}
+.v70-full h3,.v70-full h4{margin:0}
+.v70-full input[type=search]{width:100%;box-sizing:border-box}
+.v70-full tr[hidden]{display:none!important}
+.v70-foot{position:sticky;bottom:0;padding:10px 0;padding-bottom:max(10px,env(safe-area-inset-bottom));background:var(--u-bg)}
+@media(max-width:700px){
+html body #modal .v70-full .v70-tbl{display:block;width:100%;min-width:0}
+.v70-full .v70-tbl thead{display:none}
+.v70-full .v70-tbl tbody{display:block}
+.v70-full .v70-tbl tr{display:flex;flex-wrap:wrap;column-gap:8px;padding:10px 0;border-bottom:1px solid var(--u-ln2)}
+html[data-theme] body .v70-full .v70-tbl td{display:block;border:0;padding:2px 10px;width:auto}
+html[data-theme] body .v70-full .v70-tbl td:is(:first-child,:last-child){width:100%}
+.v70-full .v70-seg{display:flex;width:100%}
+.v70-full .v70-pb{flex:1}
+}
 /* Izin kegiatan */
 .v70-izin{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
 .v70-izin small{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
@@ -1836,8 +1856,7 @@ MODALS.profil=()=>({t:'Profil akun',h:`
     <label>Kata sandi lama<input name="lama" type="password" required autocomplete="current-password"></label>
     <label>Kata sandi baru (minimal 8)<input name="baru" type="password" minlength="8" required autocomplete="new-password"></label>
     <div class="cf-turnstile" data-sitekey="0x4AAAAAAGo6Znm0BLGIdkzM" data-theme="auto"></div><button class="btn btn-w wide" type="submit">Simpan kata sandi</button>
-  </form>
-  <button class="btn btn-g wide" data-act="logout" style="margin-top:12px">${ic('logout')}Keluar</button>`});
+  </form>`});
 MODALS.suara=()=>({t:'Pengaturan suara',h:`
   <div class="stack">
     <label>Volume efek suara: <span id="volLbl">${Math.round(SND.vol*100)}</span>%
@@ -5589,7 +5608,7 @@ function idbOpen(){ return new Promise((ok,no)=>{ if(!window.indexedDB) return n
 function recs(){ const c=Cc(), o=new Map(); c.rooms.forEach(r=>o.set('r:'+r.id,strip(r))); c.msgs.forEach(m=>o.set('m:'+m.id,strip(m))); c.st.forEach(s=>o.set('s:'+s.id,strip(s))); o.set('k:pf',c.pf); o.set('k:rep',c.rep); o.set('k:pres',c.pres); return o; }
 function applyRec(k,v,blob){
   const c=Cc(), t=k[0], id=k.slice(2);
-  if(t==='k'){ if(id==='pres'){ for(const u in v) c.pres[u]=Math.max(c.pres[u]||0,v[u]); } else if(id==='pf'){ for(const u in v){ if(!ME||u!==ME.id||!c.pf[u]) c.pf[u]=v[u]; const p=v[u]&&v[u].prof, x=DB.users.find(y=>y.id===u); if(p&&x&&(!ME||u!==ME.id)) Object.assign(x,p); } } else if(id==='rep'){ (v||[]).forEach(x=>{ const l=c.rep.find(y=>y.id===x.id); if(!l) c.rep.push(x); else if(x.st) l.st=x.st; }); } return; }
+  if(t==='k'){ if(id==='pres'){ for(const u in v) c.pres[u]=Math.max(c.pres[u]||0,v[u]); } else if(id==='pf'){ for(const u in v){ if(!ME||u!==ME.id||!c.pf[u]) c.pf[u]=v[u]; const p=v[u]&&v[u].prof, x=DB.users.find(y=>y.id===u); if(p&&x&&(!ME||u!==ME.id)){ const {nama,...lain}=p; Object.assign(x,lain); } } } else if(id==='rep'){ (v||[]).forEach(x=>{ const l=c.rep.find(y=>y.id===x.id); if(!l) c.rep.push(x); else if(x.st) l.st=x.st; }); } return; }
   const arr=t==='r'?c.rooms:t==='m'?c.msgs:c.st, f=arr.find(x=>x.id===id), mg=t==='r'?mergeRoom:t==='m'?mergeMsg:mergeSt;
   let tgt=f; if(!f){ tgt=Object.assign({},v); delete tgt.hasBlob; arr.push(tgt); } else mg(f,v);
   if(v.hasBlob&&blob&&!tgt.blob){ tgt.blob=blob; if(!tgt.del) tgt.url=URL.createObjectURL(blob); S.blobSaved.add(k); }
@@ -10265,6 +10284,41 @@ setInterval(()=>{ if(!ME||ME.status!=='aktif'||document.hidden) return; muatChat
     const r=await sb.rpc('profil_panggilan_set',{p_nama:v}); if(r.error||r.data!=='ok') return err('Nama panggilan belum tersimpan: '+(r.error?pesan(r.error):(r.data==='nama_tidak_valid'?'karakter tidak diizinkan.':r.data)));
     ME.panggilan=v; const u=DB.users.find(x=>x.id===ME.id); if(u) u.panggilan=v;
     closeModal(); render(); toast(v?'Nama panggilan disimpan.':'Nama panggilan dikembalikan ke nama depan.'); }); }
+/* Nama akun: disimpan di profiles.nama (RLS: hanya baris sendiri), ditaruh tepat sebelum Nama panggilan */
+{ const _p=MODALS.profil; MODALS.profil=function(){ const r=_p.apply(this,arguments);
+    if(ME&&ME.status!=='menunggu'){ const f=`<form data-form="namaAkun" class="stack" style="margin-bottom:16px"><h3>Nama akun</h3><label>Nama yang tampil di seluruh IMMFlow<input name="nama" required minlength="3" maxlength="60" value="${esc(ME.nama)}" autocomplete="name"></label><button class="btn btn-w wide" type="submit">Simpan nama akun</button></form>`;
+      r.h=r.h.replace('<form data-form="panggilan"',()=>f+'<form data-form="panggilan"'); }
+    r.h+=`<button class="btn btn-g wide" data-act="logout" style="margin-top:16px">${ic('logout')}Keluar</button>`; return r; };
+  FORM.namaAkun=(fd,f)=>sekali(f,async()=>{ const v=T(fd.get('nama')).replace(/\s+/g,' ');
+    if(v.length<3||v.length>60||!/^[\p{L}\p{M} .,'’-]+$/u.test(v)) return err('Nama akun harus 3–60 karakter: huruf, spasi, titik, koma, apostrof, atau tanda hubung.');
+    const r=await sb.from('profiles').update({nama:v}).eq('id',ME.id).select('nama').single();
+    if(r.error) return err('Nama akun belum tersimpan: '+pesan(r.error));
+    ME.nama=r.data.nama; const u=DB.users.find(x=>x.id===ME.id); if(u) u.nama=ME.nama;
+    try{ const P=pf(ME.id); if(P&&P.prof) P.prof.nama=ME.nama; }catch(e){}
+    closeModal(); render(); toast('Nama akun disimpan.'); }); }
+/* Presensi manual layar penuh (Kabid/Sekbid) */
+{ let kembali=null;
+  const bolehFull=s=>bolehManual(ME,s)&&!arsip();
+  const _sc=sesiCard; sesiCard=function(s,u){ const h=_sc(s,u); if(typeof h!=='string'||!bolehFull(s)) return h;
+    return h.replace(/<details[^>]*><summary>Daftar hadir[\s\S]*?<\/details>/,()=>`<button type="button" class="btn btn-g wide" style="margin-top:10px" data-m="manFull" data-s="${esc(s.id)}"><span data-v70s="${esc(s.id)}">Presensi manual (${s.hadir.length} anggota · ${s.tamu.length} tamu)</span></button>`); };
+  MODALS.manFull=d=>{ const s=DB.sesi.find(x=>x.id===d.s);
+    if(!s||!bolehFull(s)) return {t:'Presensi manual',h:'<p class="muted">Presensi ini tidak dapat diubah.</p>'};
+    return {t:'Presensi manual',h:`<div class="v70-full" data-sid="${esc(s.id)}"><h3>${esc(s.judul)}</h3><input type="search" data-v70q placeholder="Cari nama, bidang, atau jabatan" aria-label="Cari anggota">${attendTable(s)}<div class="v70-foot"><button type="button" class="btn btn-w wide" data-act="close">Kembali</button></div></div>`}; };
+  document.addEventListener('input',e=>{ if(!e.target.matches('[data-v70q]')) return; const q=e.target.value.trim().toLowerCase();
+    e.target.closest('.v70-full').querySelectorAll('tr[data-v70r]').forEach(tr=>{ const t=[...tr.cells].slice(0,3).map(c=>c.textContent).join(' ').toLowerCase(); tr.hidden=!t.includes(q); }); });
+  const _om=openModal; openModal=function(t,h){ const full=String(h).includes('class="v70-full"');
+    $('#mBox').classList.toggle('sheet',!full); _om.apply(this,arguments); };
+  /* form Izin dibuka dari layar penuh: setelah ditutup/disimpan, kembali ke daftar yang sama */
+  const _iz=MODALS.manIzin; MODALS.manIzin=function(d){ const w=$('#mBox .v70-full');
+    kembali=w&&!$('#modal').hidden?{s:w.dataset.sid,q:$('[data-v70q]',w)?.value||'',y:$('#mBox').scrollTop,h:location.hash}:null; return _iz.apply(this,arguments); };
+  const _cm=closeModal; closeModal=function(){ const k=kembali; kembali=null;
+    if(k&&ME&&location.hash===k.h&&$('#mBox form[data-form="manIzin"]')){ const m=MODALS.manFull({s:k.s}); openModal(m.t,m.h);
+      const q=document.querySelector('#mBox [data-v70q]'); if(q){ q.value=k.q; q.dispatchEvent(new Event('input',{bubbles:true})); } $('#mBox').scrollTop=k.y; return; }
+    return _cm.apply(this,arguments); };
+  /* perubahan dari perangkat lain ikut tampil di layar penuh */
+  const _r=render; render=function(){ const x=_r.apply(this,arguments); const w=document.querySelector('#modal:not([hidden]) .v70-full'), s=w&&DB.sesi.find(v=>v.id===w.dataset.sid);
+    if(s) w.querySelectorAll('tr[data-v70r]').forEach(tr=>{ if(!manBusy.has(s.id+'|'+tr.dataset.v70r)) paintManual(s,tr.dataset.v70r); }); return x; };
+}
 /* Akun demisioner: notifikasi (status akun + Ruang Riuh/Berita) dimuat dari server; status baca dan hapus tersimpan per akun */
 async function muatNotifDemi(id){ const b=await sb.rpc('notif_data'); if(b.error||!Array.isArray(b.data)) return false; DB.notif=b.data; nt.clear(); b.data.forEach(n=>nt.set(n.id,n.readBy.includes(id))); return true; }
 setInterval(async()=>{ if(!ME||ME.status!=='demisioner'||document.hidden) return;
@@ -10889,7 +10943,8 @@ function paintManual(s,uid){
     b.classList.toggle('on',on); b.classList.toggle('tdk',on&&b.dataset.st==='tidak'); b.classList.toggle('izn',on&&b.dataset.st==='izin'); b.setAttribute('aria-pressed',String(on));
     if(b.dataset.st==='izin'){ if(on&&iz&&iz.a) b.title='Alasan: '+iz.a; else b.removeAttribute('title'); } });
   document.querySelectorAll(`details[data-v70="${CSS.escape(s.id)}"] summary`).forEach(m=>{ m.textContent=`Daftar hadir (${s.hadir.length} anggota · ${s.tamu.length} tamu)`; });
-  document.querySelectorAll(`[data-v70n="${CSS.escape(s.id)}"]`).forEach(m=>{ const rows=m.closest('details')?[...m.closest('details').querySelectorAll('.v70-tbl tr[data-v70r]')]:[]; m.textContent=rows.filter(r=>r.querySelector('button.on[data-st="hadir"]')).length; });
+  document.querySelectorAll(`[data-v70s="${CSS.escape(s.id)}"]`).forEach(m=>{ m.textContent=`Presensi manual (${s.hadir.length} anggota · ${s.tamu.length} tamu)`; });
+  document.querySelectorAll(`[data-v70n="${CSS.escape(s.id)}"]`).forEach(m=>{ const w=m.closest('details,.v70-full'), rows=w?[...w.querySelectorAll('.v70-tbl tr[data-v70r]')]:[]; m.textContent=rows.filter(r=>r.querySelector('button.on[data-st="hadir"]')).length; });
 }
 const manBusy=new Set();
 const LBL70={hadir:'Hadir',tidak:'Tidak Hadir',izin:'Izin'};
