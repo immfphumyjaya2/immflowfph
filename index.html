@@ -9970,6 +9970,9 @@ const URL_SB='https://hofqhvgcuuzudremrjcp.supabase.co', KEY='sb_publishable_pR4
 const err=m=>toast(m,'err');
 const block=m=>()=>err(m);
 if(!window.supabase){ FORM.login=FORM.register=FORM.bootReg=block('Layanan akun gagal dimuat. Periksa internet lalu muat ulang.'); return; }
+/* Tautan reset: pada alur PKCE, supabase-js 2.45.4 tidak mengirim PASSWORD_RECOVERY, jadi dikenali sendiri SEBELUM klien memproses URL */
+const adaKode=/[?&#](code|error_description)=/.test(location.search+location.hash);
+let tandaPulih=false; try{ tandaPulih=adaKode&&/PASSWORD_RECOVERY/.test(localStorage.getItem('immflow-uji-auth-code-verifier')||''); }catch(e){}
 const sb=window.supabase.createClient(URL_SB,KEY,{auth:{flowType:'pkce',storageKey:'immflow-uji-auth'}});
 const back=location.origin+location.pathname;
 const pesan=e=>{ const m=(e&&e.message)||'', c=(e&&e.code)||'', d=/after (\d+) second/i.exec(m);
@@ -10781,7 +10784,7 @@ FORM.pw=async(fd,f)=>sekali(f,async()=>{ const lama=fd.get('lama')||'', baru=fd.
 MODALS.lupaSandi=()=>({t:'Lupa kata sandi',h:'<form data-form="lupaEmail" class="stack"><label>Alamat Gmail<input name="email" type="email" required autocomplete="email"></label><div class=\"cf-turnstile\" data-sitekey=\"0x4AAAAAAGo6Znm0BLGIdkzM\" data-theme=\"auto\"></div><button class="btn btn-w wide" type="submit">Kirim tautan reset</button></form>'});
 FORM.lupaEmail=(fd,f)=>sekali(f,async()=>{ const r=await sb.auth.resetPasswordForEmail(T(fd.get('email')).toLowerCase(),{redirectTo:back,captchaToken:fd.get('cf-turnstile-response')||undefined}); if(window.cfReset) cfReset(); if(r.error) return err(pesan(r.error)); closeModal(); toast('Jika email terdaftar, tautan reset sudah dikirim. Buka di browser ini.'); });
 FORM.sandiBaru=async fd=>{ const p=fd.get('pw')||''; if(p.length<8||!/[A-Za-z]/.test(p)||!/\d/.test(p)) return err('Minimal 8 karakter, memuat huruf dan angka.'); if(p!==fd.get('pw2')) return err('Konfirmasi tidak sama.'); const r=await sb.auth.updateUser({password:p}); if(r.error) return err(pesan(r.error)); closeModal(); toast('Kata sandi diperbarui.'); };
-let pulih=false;
+let pulih=tandaPulih;
 sb.auth.onAuthStateChange(ev=>{ if(ev==='PASSWORD_RECOVERY') pulih=true; });
 const tunggu=setInterval(async()=>{
   if(!window.IMM_LOADED) return; clearInterval(tunggu);
@@ -10789,7 +10792,9 @@ const tunggu=setInterval(async()=>{
   DB.users=[]; ME=null;
   const s=(await sb.auth.getSession()).data.session;
   if(s) await masuk(s.user.id); else { await muatForum(); await muatBerita(); await muatKmt(); await muatKol(); render(); }
-  if(pulih) openModal('Kata sandi baru','<form data-form="sandiBaru" class="stack"><label>Kata sandi baru<input name="pw" type="password" minlength="8" required autocomplete="new-password"></label><label>Ulangi<input name="pw2" type="password" minlength="8" required autocomplete="new-password"></label><button class="btn btn-w wide" type="submit">Simpan</button></form>');
+  /* ditunda agar tidak ikut tertutup oleh perpindahan halaman setelah login */
+  if(pulih&&s) setTimeout(()=>openModal('Kata sandi baru','<form data-form="sandiBaru" class="stack"><label>Kata sandi baru<input name="pw" type="password" minlength="8" required autocomplete="new-password"></label><label>Ulangi<input name="pw2" type="password" minlength="8" required autocomplete="new-password"></label><button class="btn btn-w wide" type="submit">Simpan</button></form>'),600);
+  else if(adaKode&&!s) err('Tautan reset tidak berlaku atau sudah dipakai. Minta tautan baru, lalu buka di browser yang sama.');
 },200);
 /* Tahap 26: periode dan arsip periode ke server (periode_data, periode_arsip_get, periode_arsipkan) */
 let prSibuk=false;
