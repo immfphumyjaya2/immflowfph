@@ -5257,6 +5257,7 @@ function hitung(lat,lon,tz,y,m,d){ const base=Date.UTC(y,m,d)-tz*3600000, at=t=>
   const asar=dc=>Math.atan(1/(Math.tan(Math.abs(lat-dc)*R)+1))*D, ih=t=>t==null?null:Math.ceil(t+2-1e-9);
   return {subuh:ih(ev(()=>-18,-1)),zuhur:ih(tr),asar:ih(ev(asar,1)),magrib:ih(ev(()=>-1,1)),isya:ih(ev(()=>-18,1))}; }
 const NM=[['subuh','Subuh'],['zuhur','Zuhur'],['asar','Asar'],['magrib','Magrib'],['isya','Isya']];
+const KUBAH='<svg class="sl-kubah" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v3M5 15c-1-5 4-6 7-10 3 4 8 5 7 10zM6 15v6M18 15v6M3 21h18M10 21v-2a2 2 0 0 1 4 0v2"/></svg>';
 const p2=n=>String(n).padStart(2,'0'), hm=t=>t==null?'-':p2(Math.floor((t%1440)/60))+':'+p2(Math.floor(t%60));
 let LOC=null; try{ LOC=JSON.parse(localStorage.getItem('immflow-uji-loc')||'null'); }catch(e){}
 if(!LOC||typeof LOC.lat!=='number') LOC={name:DEF[0],lat:DEF[1],lon:DEF[2],tz:DEF[3],mode:null,def:true};
@@ -5274,14 +5275,14 @@ let SLOPEN=false;
 function body(){ const dsh=(c=>!!c&&c.dataset.dash==='1')(document.getElementById('salatCard')); const ln=localNow(), t=hitung(LOC.lat,LOC.lon,LOC.tz,ln.y,ln.m,ln.d), nx=nextOf(ln), tgl=ln.date.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
   if(dsh) return `<div class="sl-top"><div class="sl-id"><b class="sl-t">Waktu Salat</b><small>${esc(LOC.name)} · ${zone(LOC.tz)}${LOC.def&&!LOC.mode?' · lokasi bawaan':''}</small></div>
   <div class="sl-nx"><small>Berikutnya</small><b>${nx.l} ${hm(nx.t)}</b></div><span class="sl-cd" data-salat-cd></span>
-  <div class="salat-grid">${NM.map(([k,l])=>`<div class="salat-t ${nx.k===k?'on':''}"><i class="sl-dot" aria-hidden="true"></i><small>${l}</small><b>${hm(t[k])}</b></div>`).join('')}</div>
+  <div class="salat-grid">${NM.map(([k,l])=>`<div class="salat-t ${nx.k===k?'on':''}"><i class="sl-dot" aria-hidden="true"></i>${KUBAH}<small>${l}</small><b>${hm(t[k])}</b></div>`).join('')}</div>
   <button type="button" class="btn btn-g sm sl-tg" data-act="salatToggle" aria-expanded="${SLOPEN}" aria-controls="slPanel">${ic('mappin')}<span>Lokasi</span>${ic('down')}</button></div>
   ${STAT?`<small class="sl-st">${esc(STAT)}</small>`:''}
   <div class="sl-panel${SLOPEN?' open':''}" id="slPanel"><div><div class="salat-f"><select data-chg="salatLoc" aria-label="Pilih lokasi">${CITY.map(c=>`<option value="${esc(c[0])}" ${LOC.name===c[0]?'selected':''}>${esc(c[0])}</option>`).join('')}${CITY.some(c=>c[0]===LOC.name)?'':`<option selected>${esc(LOC.name)}</option>`}</select><button class="btn btn-g sm" data-act="salatDetect">Deteksi lokasi</button></div>
   <small class="fine" style="display:block;margin-top:6px">Metode Muhammadiyah: Subuh −18°, Isya −18°, Magrib −1°, Asar bayangan = tinggi benda + bayangan zawal, ihtiyat 2 menit.</small></div></div>`;
   return `<div class="salat-h"><div><h2>Waktu Salat</h2><small>${esc(tgl)}</small></div><div style="text-align:right"><b>${esc(LOC.name)}</b><small>${zone(LOC.tz)}${LOC.def&&!LOC.mode?' · lokasi bawaan':''}</small></div></div>
   <div class="salat-next"><span>Berikutnya</span><b>${nx.l} ${hm(nx.t)}</b><span data-salat-cd></span></div>
-  <div class="salat-grid">${NM.map(([k,l])=>`<div class="salat-t ${nx.k===k?'on':''}"><small>${l}</small><b>${hm(t[k])}</b></div>`).join('')}</div>
+  <div class="salat-grid">${NM.map(([k,l])=>`<div class="salat-t ${nx.k===k?'on':''}">${KUBAH}<small>${l}</small><b>${hm(t[k])}</b></div>`).join('')}</div>
   <div class="salat-f"><select data-chg="salatLoc" aria-label="Pilih lokasi">${CITY.map(c=>`<option value="${esc(c[0])}" ${LOC.name===c[0]?'selected':''}>${esc(c[0])}</option>`).join('')}${CITY.some(c=>c[0]===LOC.name)?'':`<option selected>${esc(LOC.name)}</option>`}</select><button class="btn btn-g sm" data-act="salatDetect">Deteksi lokasi</button></div>
   ${STAT?`<small>${esc(STAT)}</small>`:''}<small class="fine" style="display:block">Metode Muhammadiyah: Subuh −18°, Isya −18°, Magrib −1°, Asar bayangan = tinggi benda + bayangan zawal, ihtiyat 2 menit.</small>`; }
 function upd(full){ const c=document.getElementById('salatCard'); if(!c) return; const ln=localNow(), ds=ln.y+'-'+ln.m+'-'+ln.d+'|'+LOC.name+'|'+(STAT||''); if(full||ds!==DS){ DS=ds; c.innerHTML=body(); }
@@ -6129,7 +6130,7 @@ html[data-theme=dark] .dh-time,html[data-theme=dark] .sl-nx{border-color:rgba(25
 .sl-dash .salat-grid{flex:1 1 300px;grid-template-columns:repeat(5,1fr);gap:6px;min-width:0}
 .sl-dash .salat-t{padding:6px 4px;border-radius:12px;position:relative}
 .sl-dash .salat-t small{font-size:11px}.sl-dash .salat-t b{font-size:15px}
-.sl-dot{display:none}.salat-t.on .sl-dot{display:block;position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:#B60238}
+.sl-dot{display:none}.sl-kubah{display:block;width:20px;height:20px;margin:0 auto 3px;flex:none}.salat-t.on .sl-dot{display:block;position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:#B60238}
 .sl-tg{margin-left:auto;display:inline-flex;gap:6px;align-items:center}
 .sl-tg .ico{width:16px;height:16px}.sl-tg>.ico:last-child{transition:transform .3s}.sl-tg[aria-expanded=true]>.ico:last-child{transform:rotate(180deg)}
 .sl-st{display:block;margin-top:6px}
@@ -11277,7 +11278,7 @@ ACT.kegIzinCabut=d=>{ const k=DB.kegiatan.find(x=>x.id===d.id); if(!k||!ME) retu
 { const _ms=memberStats; memberStats=function(u){ const m=_ms.apply(this,arguments); if(!u||!(IZ.size||MAN.size)||!m||!m.wajib) return m;
     const ids=new Set(); DB.kegiatan.forEach(k=>{ if(k.sesiId&&IZ.has(k.id+'|'+u.id)) ids.add(k.sesiId); });
     MAN.forEach(x=>{ if(x.u===u.id&&x.st==='izin') ids.add(x.s); });
-    let n=0; ids.forEach(sid=>{ const s=DB.sesi.find(v=>v.id===sid); if(!s||!rel(u,s)||s.hadir.some(h=>h.userId===u.id)) return; n++; });
+    let n=0; ids.forEach(sid=>{ const s=DB.sesi.find(v=>v.id===sid); if(!s||!elig(u,s)||(s.imp&&Array.isArray(s.imp.ruang)&&!s.imp.ruang.includes(u.id))||s.hadir.some(h=>h.userId===u.id)) return; n++; });
     if(!n) return m; const add=0.5*n/m.wajib*100;
     return {...m,izin:n,pct:Math.min(100,Math.round(m.pct+add)),pctAsli:Math.min(100,Math.round((m.pctAsli!=null?m.pctAsli:m.pct)+add))}; }; }
 
